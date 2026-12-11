@@ -55,13 +55,10 @@ jobs:
         run: |
           membench run --subject "subjects/${{ matrix.subject }}.json" \
             --repeat 3 --out "results/${{ matrix.subject }}.json"
-      - name: Threshold gate (guard the leaderboard from regressed runs)
-        run: |
-          membench gate "results/${{ matrix.subject }}.json" \
-            --rule "recall.recall_at_5>=0.5" || {
-              echo "::warning::subject ${{ matrix.subject }} failed its gate; result withheld"
-              exit 1
-            }
+      # no absolute gate here: a legitimately-low scorer (e.g. hash-embedding
+      # fallback) must still publish. Regressions surface as WoW ↓ arrows on the
+      # leaderboard and via check_provenance in CI; `membench gate` remains for
+      # subject owners who want thresholds on THEIR servers.
       - uses: actions/upload-artifact@v4
         if: success()
         with:
@@ -123,6 +120,10 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: main  # the leaderboard job just pushed fresh results; deploy those, not the trigger SHA
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install .  # make_badges imports membench_mcp.badge
       - name: Build site
         run: |
           python3 scripts/build_site.py site

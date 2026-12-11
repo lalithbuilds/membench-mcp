@@ -6,7 +6,11 @@
     "mcp"
   ],
   "env": {
-    "HOME": "$MEMBENCH_TMPDIR/home"
+    "HOME": "$MEMBENCH_TMPDIR/home",
+    "XDG_CONFIG_HOME": "$MEMBENCH_TMPDIR/xdg/config",
+    "XDG_DATA_HOME": "$MEMBENCH_TMPDIR/xdg/data",
+    "XDG_CACHE_HOME": "$MEMBENCH_TMPDIR/xdg/cache",
+    "XDG_RUNTIME_DIR": "$MEMBENCH_TMPDIR/xdg/run"
   },
   "setup": [
     {
