@@ -19,7 +19,7 @@
       "detail": {
         "misses": []
       },
-      "duration_s": 0.122
+      "duration_s": 0.206
     },
     "pollution": {
       "metrics": {
@@ -34,29 +34,29 @@
       "detail": {
         "degraded": []
       },
-      "duration_s": 0.313
+      "duration_s": 0.466
     },
     "latency": {
       "metrics": {
-        "search_p50_ms": 9.578,
-        "search_p95_ms": 11.759,
-        "search_mean_ms": 9.996,
-        "search_max_ms": 18.438,
-        "create_p50_ms": 1.522,
-        "create_p95_ms": 1.633,
+        "search_p50_ms": 14.234,
+        "search_p95_ms": 17.465,
+        "search_mean_ms": 14.638,
+        "search_max_ms": 22.921,
+        "create_p50_ms": 2.416,
+        "create_p95_ms": 2.954,
         "n_searches": 30,
         "n_creates": 10
       },
       "detail": {},
-      "duration_s": 0.379
+      "duration_s": 0.57
     }
   },
   "meta": {
     "membench_version": "0.1.0",
     "python": "3.12.16",
     "platform": "Linux-7.0.0-1020-azure-x86_64-with-glibc2.43",
-    "timestamp": "2026-12-11T09:36:18.809643+00:00",
-    "total_duration_s": 2.095,
+    "timestamp": "2026-12-11T09:47:11.415885+00:00",
+    "total_duration_s": 2.81,
     "seed": "fixed-corpus-v1"
   }
 }
