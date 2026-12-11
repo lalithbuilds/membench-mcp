@@ -61,10 +61,11 @@ def run(runner: SubjectRunner, n_facts: int = 10) -> dict:
     supersede_ok = 0
     stale_surfaced = 0
     stale_entities: list[str] = []
+    supersede_needle = "transferred to the Bonn facility"  # exact substring of seeded v2
     for i in range(n_facts):
         texts = runner.search(_q_supersede(i))
         first = texts[0] if texts else ""
-        if contains_norm(first, SUPERSede_TAIL.replace("the next morning", "next morning")):
+        if contains_norm(first, supersede_needle):
             supersede_ok += 1
         elif any(contains_norm(t, _v1(i)) for t in texts[:3]):
             stale_surfaced += 1  # v1 outranks v2 = time-blindness

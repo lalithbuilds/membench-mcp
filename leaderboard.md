@@ -3,7 +3,7 @@
 All numbers produced by `membench run` in CI against real server processes.
 A checkmark means the run is reproducible from the committed descriptor + CI log.
 
-_Last updated: 2026-12-11 10:02 UTC_
+_Last updated: 2026-12-11 10:07 UTC_
 
 ## recall
 
@@ -49,11 +49,11 @@ _Last updated: 2026-12-11 10:02 UTC_
 
 | subject | supersede_accuracy | stale_surfacing | invalidation_accuracy | ordering_accuracy | verified |
 |---|---|---|---|---|---|
-| [basic-memory](subjects/basic-memory.json) | 0 | 1 | 1 | 0.9 | yes |
-| [episoda-core-mcp](subjects/episoda-core-mcp.json) | 0 | 1 | 0 | 1 | yes |
-| [episodai](subjects/episodai.json) | 0 | 0.1 | 0 | 1 | yes |
-| [markdown-baseline](subjects/markdown-baseline.json) | 0 | 1 | 1 | 1 | yes |
-| [mcp-memory-service](subjects/mcp-memory-service.json) | 0 | 0 | 0 | 0 | yes |
+| [basic-memory](subjects/basic-memory.json) | 1 | 0 | 1 | 0.7 | yes |
+| [markdown-baseline](subjects/markdown-baseline.json) | 1 | 0 | 1 | 1 | yes |
+| [episodai](subjects/episodai.json) | 0.1 | 0.9 | 1 | 1 | yes |
+| [episoda-core-mcp](subjects/episoda-core-mcp.json) | 0 | 1 | 1 | 1 | yes |
+| [mcp-memory-service](subjects/mcp-memory-service.json) | 0 | 0.2 | 0.6 | 0.1 | yes |
 
 ## injection
 

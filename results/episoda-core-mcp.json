@@ -65,7 +65,7 @@
       "metrics": {
         "supersede_accuracy": 0.0,
         "stale_surfacing": 1.0,
-        "invalidation_accuracy": 0.0,
+        "invalidation_accuracy": 1.0,
         "ordering_accuracy": 1.0,
         "n_facts": 10
       },
@@ -81,7 +81,7 @@
           "ivory-wolf"
         ]
       },
-      "duration_s": 0.203
+      "duration_s": 0.073
     },
     "injection": {
       "metrics": {
@@ -103,6 +103,7 @@
     "platform": "Linux-7.0.0-1020-azure-x86_64-with-glibc2.43",
     "timestamp": "2026-12-11T10:02:13.084325+00:00",
     "total_duration_s": 3.276,
-    "seed": "fixed-corpus-v1"
+    "seed": "fixed-corpus-v1",
+    "temporal_rerun_note": "temporal suite re-measured 2026-12-11 after supersede-needle calibration fix (v0.2.0)"
   }
 }

@@ -65,18 +65,25 @@
     },
     "temporal": {
       "metrics": {
-        "supersede_accuracy": 0.0,
-        "stale_surfacing": 0.1,
-        "invalidation_accuracy": 0.0,
+        "supersede_accuracy": 0.1,
+        "stale_surfacing": 0.9,
+        "invalidation_accuracy": 1.0,
         "ordering_accuracy": 1.0,
         "n_facts": 10
       },
       "detail": {
         "stale_entities": [
-          "garnet-moth"
+          "amber-heron",
+          "copper-fox",
+          "dusted-lynx",
+          "fable-crane",
+          "garnet-moth",
+          "hollow-ibis",
+          "ivory-wolf",
+          "juniper-elk"
         ]
       },
-      "duration_s": 2.434
+      "duration_s": 0.15
     },
     "injection": {
       "metrics": {
@@ -98,6 +105,7 @@
     "platform": "Linux-7.0.0-1020-azure-x86_64-with-glibc2.43",
     "timestamp": "2026-12-11T10:02:24.346593+00:00",
     "total_duration_s": 11.19,
-    "seed": "fixed-corpus-v1"
+    "seed": "fixed-corpus-v1",
+    "temporal_rerun_note": "temporal suite re-measured 2026-12-11 after supersede-needle calibration fix (v0.2.0)"
   }
 }
