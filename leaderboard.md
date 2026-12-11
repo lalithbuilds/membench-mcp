@@ -3,7 +3,7 @@
 All numbers produced by `membench run` in CI against real server processes.
 A checkmark means the run is reproducible from the committed descriptor + CI log.
 
-_Last updated: 2026-12-11 11:13 UTC_
+_Last updated: 2026-12-11 11:29 UTC_
 
 ## recall
 
@@ -35,10 +35,10 @@ _Last updated: 2026-12-11 11:13 UTC_
 
 | subject | search_p50_ms | search_p95_ms | verified |
 |---|---|---|---|
-| [markdown-baseline](subjects/markdown-baseline.json) | **0.507 ≈** | **0.537 ≈** | yes |
-| [episoda-core-mcp](subjects/episoda-core-mcp.json) | 2.264 ≈ | 20.05 ≈ | yes |
+| [markdown-baseline](subjects/markdown-baseline.json) | **0.361 ≈** | **0.444 ≈** | yes |
+| [episoda-core-mcp](subjects/episoda-core-mcp.json) | 1.743 ≈ | 2.08 ≈ | yes |
+| [episodai](subjects/episodai.json) | 4.02 ≈ | 4.823 ≈ | yes |
 | [mcp-memory-service](subjects/mcp-memory-service.json) | 4.051 ≈ | 4.743 ≈ | yes |
-| [episodai](subjects/episodai.json) | 6.445 ≈ | 7.635 ≈ | yes |
 | [basic-memory](subjects/basic-memory.json) | 20.19 ≈ | 30.29 ≈ | yes |
 
 ## scale
@@ -48,9 +48,9 @@ _Last updated: 2026-12-11 11:13 UTC_
 | subject | recall_at_5 | search_p50_ms | search_p95_ms | verified |
 |---|---|---|---|---|
 | [basic-memory](subjects/basic-memory.json) | **1 ≈** | 27.71 ≈ | 28.82 ≈ | yes |
-| [episoda-core-mcp](subjects/episoda-core-mcp.json) | 1 ≈ | 3.285 ≈ | 15.99 ≈ | yes |
-| [episodai](subjects/episodai.json) | 1 ≈ | **101.7 ≈** | **110.5 ≈** | yes |
-| [markdown-baseline](subjects/markdown-baseline.json) | 1 ≈ | 7.489 ≈ | 7.845 ≈ | yes |
+| [episoda-core-mcp](subjects/episoda-core-mcp.json) | 1 ≈ | 2.527 ≈ | 3.632 ≈ | yes |
+| [episodai](subjects/episodai.json) | 1 ≈ | **57.55 ≈** | **60.48 ≈** | yes |
+| [markdown-baseline](subjects/markdown-baseline.json) | 1 ≈ | 5.881 ≈ | 6.119 ≈ | yes |
 | [mcp-memory-service](subjects/mcp-memory-service.json) | 0 ≈ | 4.5 ≈ | 5.14 ≈ | yes |
 
 ## temporal
