@@ -1,0 +1,46 @@
+{
+  "name": "basic-memory",
+  "command": [
+    "uvx",
+    "basic-memory",
+    "mcp"
+  ],
+  "env": {
+    "HOME": "$MEMBENCH_TMPDIR/home"
+  },
+  "setup": [
+    {
+      "tool": "bm_project_create",
+      "args": {
+        "name": "membench",
+        "path": "$MEMBENCH_TMPDIR/mb"
+      }
+    }
+  ],
+  "tools": {
+    "create": {
+      "name": "bm_write",
+      "content_arg": "content",
+      "extra": {
+        "project": "membench",
+        "identifier": "membench/{content_hash}.md",
+        "overwrite": true
+      }
+    },
+    "search": {
+      "name": "bm_search",
+      "query_arg": "query",
+      "extra": {
+        "project": "membench"
+      },
+      "results_path": "result",
+      "text_split": "\n\n",
+      "skip_blocks": [
+        "Results for",
+        "Semantic results"
+      ]
+    }
+  },
+  "notes": "Markdown-file knowledge base (basicmachines-co/basic-memory), bm_* tool family. Search returns a formatted text blob; split on blank lines.",
+  "verified": true
+}

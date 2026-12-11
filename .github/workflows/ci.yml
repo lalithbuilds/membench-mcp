@@ -1,0 +1,37 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python: ["3.10", "3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - run: pip install . pytest
+      - run: pytest tests/ -q
+
+  hermetic-subject:
+    # the baseline subject must run through the real CLI, not just unit tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install .
+      - run: |
+          membench run --subject subjects/markdown-baseline.json \
+            --suite recall,pollution,latency --out results/ci-baseline.json
+      - run: membench report results/markdown-baseline.json results/ci-baseline.json > /tmp/lb.md
+      - run: cat /tmp/lb.md >> $GITHUB_STEP_SUMMARY
+      - name: doctor gate (baseline must not be flagged polluted)
+        run: membench doctor --subject subjects/markdown-baseline.json --noise 60 --facts 15

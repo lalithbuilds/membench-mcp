@@ -1,0 +1,24 @@
+{
+  "name": "markdown-baseline",
+  "command": [
+    "python3",
+    "-m",
+    "membench_mcp.baseline.markdown_server"
+  ],
+  "env": {
+    "MEMBENCH_BASELINE_STORE": "$MEMBENCH_TMPDIR/baseline.jsonl"
+  },
+  "tools": {
+    "create": {
+      "name": "add_memory",
+      "content_arg": "content"
+    },
+    "search": {
+      "name": "search_memory",
+      "query_arg": "query",
+      "results_path": "[]"
+    }
+  },
+  "notes": "The floor: ~60-line JSONL + AND-token grep. Every real memory server should clearly beat this on recall \u2014 if it cannot, that is the finding.",
+  "verified": true
+}

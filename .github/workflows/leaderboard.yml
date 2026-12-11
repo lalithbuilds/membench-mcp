@@ -1,0 +1,65 @@
+name: Leaderboard
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "0 6 * * 1" # weekly, Monday 06:00 UTC
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+jobs:
+  bench:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: astral-sh/setup-uv@v5
+      - run: pip install .
+      - name: Run all verified subjects
+        run: |
+          set -e
+          for f in subjects/*.json; do
+            name=$(python3 -c "import json,sys;print(json.load(open('$f'))['name'])")
+            verified=$(python3 -c "import json,sys;print(json.load(open('$f')).get('verified',False))")
+            if [ "$verified" = "True" ]; then
+              echo "benchmarking $name"
+              membench run --subject "$f" --out "results/$name.json" || \
+                echo "::warning::subject $name failed this week; keeping last result"
+            fi
+          done
+      - name: Regenerate leaderboard
+        run: membench report results/*.json --out leaderboard.md
+      - name: Commit fresh results
+        run: |
+          git config user.name "Lalith Alpuri"
+          git config user.email "lalith070804@gmail.com"
+          git add results/ leaderboard.md
+          git diff --cached --quiet || git commit -m "weekly benchmark run [skip ci]"
+          git push
+
+  pages:
+    needs: bench
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build site
+        run: |
+          mkdir -p site
+          cp README.md site/index.md
+          cp leaderboard.md site/
+          cp -r results site/
+          cp -r subjects site/
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - id: deployment
+        uses: actions/deploy-pages@v4

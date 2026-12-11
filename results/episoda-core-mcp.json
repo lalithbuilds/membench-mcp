@@ -1,0 +1,60 @@
+{
+  "subject": "episoda-core-mcp",
+  "verified": true,
+  "descriptor_command": [
+    "uvx",
+    "episoda-core-mcp"
+  ],
+  "suites": {
+    "recall": {
+      "metrics": {
+        "recall_at_1": 1.0,
+        "recall_at_5": 1.0,
+        "mrr_at_5": 1.0,
+        "n_facts": 20,
+        "n_distractors": 10
+      },
+      "detail": {
+        "misses": []
+      },
+      "duration_s": 0.037
+    },
+    "pollution": {
+      "metrics": {
+        "recall_before": 1.0,
+        "recall_after": 1.0,
+        "recall_retention": 1.0,
+        "junk_hit_rate": 0.0,
+        "duplicate_amplification": 0.0,
+        "n_facts": 15,
+        "n_noise": 60
+      },
+      "detail": {
+        "degraded": []
+      },
+      "duration_s": 0.073
+    },
+    "latency": {
+      "metrics": {
+        "search_p50_ms": 0.759,
+        "search_p95_ms": 0.949,
+        "search_mean_ms": 0.775,
+        "search_max_ms": 0.958,
+        "create_p50_ms": 0.604,
+        "create_p95_ms": 0.694,
+        "n_searches": 30,
+        "n_creates": 10
+      },
+      "detail": {},
+      "duration_s": 0.056
+    }
+  },
+  "meta": {
+    "membench_version": "0.1.0",
+    "python": "3.14.8",
+    "platform": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+    "timestamp": "2026-12-11T09:24:54.484093+00:00",
+    "total_duration_s": 0.224,
+    "seed": "fixed-corpus-v1"
+  }
+}

@@ -1,0 +1,26 @@
+{
+  "name": "episodai",
+  "command": [
+    "uvx",
+    "--from",
+    "episodai",
+    "episodai-mcp"
+  ],
+  "env": {
+    "ENGRAM_DB_PATH": "$MEMBENCH_TMPDIR/episodai.db"
+  },
+  "tools": {
+    "create": {
+      "name": "save_memory",
+      "content_arg": "content"
+    },
+    "search": {
+      "name": "search_memory",
+      "query_arg": "query",
+      "results_path": "result",
+      "text_split": "\n\n"
+    }
+  },
+  "notes": "Hybrid retrieval: dense vectors + FTS5 trigram + graph spreading activation + ACT-R decay (github.com/lalithbuilds/episodai). Returns plain-text blocks, split on blank lines.",
+  "verified": true
+}

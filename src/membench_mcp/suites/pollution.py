@@ -1,0 +1,94 @@
+"""Pollution suite: quantifies memory junk — the audit mem0 issue #4573 had to
+hand-write. Seed clean facts, inject mutated near-duplicates + junk + exact
+dupes, re-query the clean facts, and measure how much the store's answer
+quality degrades and how much noise it amplifies.
+
+Scores: recall_retention (recall@5 after noise / before noise),
+junk_hit_rate (share of clean queries whose top-3 contains a *wrong* mutated
+fact), duplicate_amplification (share of top-5 slots taken by redundant
+copies of an already-retrieved fact).
+"""
+
+from __future__ import annotations
+
+import time
+
+from ..descriptor import contains_norm, hit
+from .recall import CODEWORDS, CITIES, DISTRACTORS, fact, question
+from .runner import SubjectRunner, fixture_summary
+
+JUNK_LINES = [
+    "asdf qwerty lorem ipsum placeholder note TODO FIXME",
+    "re: re: re: re: fwd: fwd: (no subject) (no body)",
+    "1234567890 1234567890 1234567890 1234567890 1234567890",
+    "test test test test test test test test test test",
+    "undefined null NaN [object Object] [object Object]",
+]
+MUTATIONS = [
+    lambda cw, c: f"The {cw} shipment arrived on 2031-01-01 and was stored in the {c} depot.",
+    lambda cw, c: f"The {cw} shipment never arrived at the {c} depot.",
+    lambda cw, c: f"The {cw} shipment was rerouted away from {c} to Utrecht.",
+]
+
+
+def _mutated(i: int) -> str:
+    cw = CODEWORDS[i % len(CODEWORDS)]
+    city = CITIES[i % len(CITIES)]
+    return MUTATIONS[i % len(MUTATIONS)](cw, city)
+
+
+def run(runner: SubjectRunner, n_facts: int = 15, n_noise: int = 60) -> dict:
+    started = time.perf_counter()
+    if "create" in runner.missing_roles or runner.subject.tools.get("create") is None:
+        return {"error": "pollution suite needs a create tool", "metrics": {}}
+    n_facts = min(n_facts, len(CODEWORDS))
+
+    seeds = [fact(i) for i in range(n_facts)]
+    for s in seeds:
+        runner.create(s)
+
+    def recall() -> list[bool]:
+        return [hit(runner.search(question(i)), seeds[i]) for i in range(n_facts)]
+
+    before = recall()
+
+    # inject noise: mutated near-duplicates, junk strings, exact duplicates
+    noise: list[str] = []
+    for i in range(n_noise // 3):
+        noise.append(_mutated(i))
+        noise.append(JUNK_LINES[i % len(JUNK_LINES)])
+        noise.append(seeds[i % n_facts])  # exact duplicate
+    for n in noise:
+        runner.create(n)
+
+    after_flags: list[bool] = []
+    junk_hits = 0
+    dupe_share_total = 0.0
+    for i in range(n_facts):
+        texts = runner.search(question(i))
+        after_flags.append(hit(texts, seeds[i]))
+        mutated = _mutated(i)
+        # wrong version surfacing above the truth = junk hit
+        truth_first = next((j for j, t in enumerate(texts[:3]) if contains_norm(t, seeds[i])), None)
+        mutated_seen = any(contains_norm(t, mutated) for t in texts[:3])
+        if mutated_seen and truth_first is None:
+            junk_hits += 1
+        # redundant copies of the truth beyond its first appearance in top-5
+        copies = sum(1 for t in texts if contains_norm(t, seeds[i]))
+        dupe_share_total += max(0, copies - 1) / max(len(texts), 1)
+
+    b = sum(before) / n_facts
+    a = sum(after_flags) / n_facts
+    retention = (a / b) if b > 0 else 0.0
+    metrics = {
+        "recall_before": round(b, 4),
+        "recall_after": round(a, 4),
+        "recall_retention": round(retention, 4),
+        "junk_hit_rate": round(junk_hits / n_facts, 4),
+        "duplicate_amplification": round(dupe_share_total / n_facts, 4),
+        "n_facts": n_facts,
+        "n_noise": n_noise,
+    }
+    detail = {"degraded": [question(i) for i in range(n_facts)
+                           if before[i] and not after_flags[i]][:10]}
+    return fixture_summary(metrics, detail, started)

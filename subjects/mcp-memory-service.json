@@ -1,0 +1,10 @@
+{
+  "name": "mcp-memory-service",
+  "command": ["uvx", "mcp-memory-service"],
+  "tools": {
+    "create": {"name": "store_memory", "content_arg": "content"},
+    "search": {"name": "retrieve_memory", "query_arg": "query", "results_path": "results[].content"}
+  },
+  "notes": "SQLite-vec hybrid memory service (doobidoo/mcp-memory-service). UNVERIFIED descriptor — tool names vary across releases; PRs correcting it welcome and credited.",
+  "verified": false
+}

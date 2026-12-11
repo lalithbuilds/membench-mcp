@@ -1,0 +1,23 @@
+{
+  "name": "episoda-core-mcp",
+  "command": [
+    "uvx",
+    "episoda-core-mcp"
+  ],
+  "env": {
+    "ENGRAM_DB_PATH": "$MEMBENCH_TMPDIR/core-mcp.db"
+  },
+  "tools": {
+    "create": {
+      "name": "memory_save",
+      "content_arg": "content"
+    },
+    "search": {
+      "name": "memory_smart_search",
+      "query_arg": "query",
+      "results_path": "results[].content"
+    }
+  },
+  "notes": "Zero-dependency stdlib Python + SQLite FTS5 memory server (github.com/lalithbuilds/episoda-core-mcp). Search capped at 8 results by design.",
+  "verified": true
+}
