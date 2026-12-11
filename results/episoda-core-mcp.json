@@ -17,7 +17,7 @@
       "detail": {
         "misses": []
       },
-      "duration_s": 0.037
+      "duration_s": 0.077
     },
     "pollution": {
       "metrics": {
@@ -32,29 +32,29 @@
       "detail": {
         "degraded": []
       },
-      "duration_s": 0.073
+      "duration_s": 0.148
     },
     "latency": {
       "metrics": {
-        "search_p50_ms": 0.759,
-        "search_p95_ms": 0.949,
-        "search_mean_ms": 0.775,
-        "search_max_ms": 0.958,
-        "create_p50_ms": 0.604,
-        "create_p95_ms": 0.694,
+        "search_p50_ms": 1.561,
+        "search_p95_ms": 1.993,
+        "search_mean_ms": 1.6,
+        "search_max_ms": 2.0,
+        "create_p50_ms": 1.268,
+        "create_p95_ms": 1.539,
         "n_searches": 30,
         "n_creates": 10
       },
       "detail": {},
-      "duration_s": 0.056
+      "duration_s": 0.116
     }
   },
   "meta": {
     "membench_version": "0.1.0",
-    "python": "3.14.8",
-    "platform": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
-    "timestamp": "2026-12-11T09:24:54.484093+00:00",
-    "total_duration_s": 0.224,
+    "python": "3.12.16",
+    "platform": "Linux-7.0.0-1018-aws-x86_64-with-glibc2.43",
+    "timestamp": "2026-12-11T09:28:23.688991+00:00",
+    "total_duration_s": 0.56,
     "seed": "fixed-corpus-v1"
   }
 }
