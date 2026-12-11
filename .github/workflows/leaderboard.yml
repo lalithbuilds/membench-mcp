@@ -52,11 +52,8 @@ jobs:
       - uses: actions/checkout@v4
       - name: Build site
         run: |
-          mkdir -p site
-          cp README.md site/index.md
-          cp leaderboard.md site/
-          cp -r results site/
-          cp -r subjects site/
+          python3 scripts/build_site.py site
+          cp -r results subjects site/
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
