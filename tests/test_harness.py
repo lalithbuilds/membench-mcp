@@ -251,3 +251,88 @@ def test_badge_svg(tmp_path):
     import make_badges
     svg = make_badges.badge_svg("demo", 1.0, 0.0, True)
     assert svg.startswith("<svg") and "recall@5 1" in svg and "#4c1" in svg
+
+
+# ---- review fixes (v0.2.1) -------------------------------------------------
+
+def test_run_spawns_fresh_session_per_suite(monkeypatch):
+    import membench_mcp.__main__ as m
+    calls = {"n": 0}
+    real = m._open_session
+    def counting(subject, tmp, timeout):
+        calls["n"] += 1
+        return real(subject, tmp, timeout)
+    monkeypatch.setattr(m, "_open_session", counting)
+    p = Path("/tmp/membench-iso-subject.json")
+    p.write_text(json.dumps(FAKE_DESCRIPTOR))
+    class A: subject = str(p); suite = "recall,latency"; out = ""; timeout = 20.0
+    assert m.cmd_run(A()) == 0
+    assert calls["n"] == 2, "each suite must get its own server process + store"
+
+
+def test_latency_leaderboard_sorts_ascending():
+    from membench_mcp.report import render
+    fast = {"subject": "fast", "verified": True, "suites": {"latency": {"metrics": {"search_p50_ms": 1.0, "search_p95_ms": 2.0}}}}
+    slow = {"subject": "slow", "verified": True, "suites": {"latency": {"metrics": {"search_p50_ms": 50.0, "search_p95_ms": 90.0}}}}
+    md = render([slow, fast])
+    assert md.index("fast") < md.index("slow"), "lowest p50 must rank first"
+
+
+def test_compare_junk_uses_lower_is_better():
+    from membench_mcp.__main__ import cmd_compare
+    import io, contextlib
+    clean = {"subject": "clean", "verified": True, "suites": {"pollution": {"metrics": {"recall_retention": 1.0, "junk_hit_rate": 0.0, "duplicate_amplification": 0.0}}}}
+    dirty = {"subject": "dirty", "verified": True, "suites": {"pollution": {"metrics": {"recall_retention": 1.0, "junk_hit_rate": 0.4, "duplicate_amplification": 0.3}}}}
+    pa = tmp_path_file(clean, "clean.json"); pb = tmp_path_file(dirty, "dirty.json")
+    buf = io.StringIO()
+    with contextlib.redirect_stdout(buf):
+        assert cmd_compare(type("A", (), {"files": [str(pa), str(pb)], "out": ""})()) == 0
+    line = [l for l in buf.getvalue().splitlines() if "junk_hit_rate" in l][0]
+    assert "**clean**" in line, "lower junk must win"
+
+
+def tmp_path_file(obj, name):
+    p = Path("/tmp") / name
+    p.write_text(json.dumps(obj))
+    return p
+
+
+def test_doctor_composite_verdict(monkeypatch):
+    import membench_mcp.__main__ as m
+    def fake_open(subject, tmp, timeout):
+        class R: pass
+        class C: 
+            def close(self): pass
+        r = R()
+        # clean junk but collapsed retention -> must still be POLLUTED
+        def pollution_run(runner, n_facts=15, n_noise=60):
+            return {"metrics": {"recall_before": 1.0, "recall_after": 0.5,
+                                "recall_retention": 0.5, "junk_hit_rate": 0.0,
+                                "duplicate_amplification": 0.0}, "detail": {}}
+        monkeypatch.setattr("membench_mcp.suites.pollution.run", pollution_run)
+        return C(), r
+    monkeypatch.setattr(m, "_open_session", fake_open)
+    p = Path("/tmp/membench-doc-subject.json")
+    p.write_text(json.dumps(FAKE_DESCRIPTOR))
+    class A: subject = str(p); noise = 6; facts = 3; timeout = 15.0
+    assert m.cmd_doctor(A()) == 1, "retention collapse must trip the composite verdict"
+
+
+def test_lint_flags_missing_isolation_and_roundtrip():
+    from membench_mcp.__main__ import cmd_lint
+    # fake descriptor has no $MEMBENCH_TMPDIR anywhere -> isolation problem
+    p = Path("/tmp/membench-lint-subject.json")
+    p.write_text(json.dumps(FAKE_DESCRIPTOR))
+    class A: subject = str(p); timeout = 20.0
+    rc = cmd_lint(A())
+    assert rc == 1  # isolation flag expected for the fake descriptor
+
+
+def test_lint_passes_isolated_descriptor():
+    from membench_mcp.__main__ import cmd_lint
+    d = json.loads(json.dumps(FAKE_DESCRIPTOR))
+    d["command"] = [sys.executable, str(Path(__file__).parent / "fake_server.py"), "$MEMBENCH_TMPDIR/x"]
+    p = Path("/tmp/membench-lint-iso.json")
+    p.write_text(json.dumps(d))
+    class A: subject = str(p); timeout = 20.0
+    assert cmd_lint(A()) == 0, "isolated descriptor with working round-trip must lint clean"

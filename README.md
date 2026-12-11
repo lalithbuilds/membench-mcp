@@ -206,6 +206,10 @@ Stars as of 2026-12-11; statuses verified by repo/platform inspection that day.
 2. **`verified` is earned.** A subject is `verified: true` only after an actual run against the real server process. Unverified descriptors show as `pending` and are dropped by `report --strict`.
 3. **No exclusions.** Latency reports mean and max next to p50/p95; cold starts count; if a number looks bad, it ships anyway.
 4. **Reproducible or it doesn't count.** CI re-runs every verified subject weekly from the committed descriptors and publishes both the numbers and the exact commands that produced them. If a local run disagrees with the leaderboard, that's a bug report — please open it.
+5. **Suite isolation.** Every suite runs against a **fresh server process and a fresh throwaway store** — scale/pollution noise from one suite can never leak into another suite's numbers (each result JSON records `isolated_run: true`).
+6. **Provenance gate on PRs.** Changes to a verified subject's descriptor or results trigger a CI job that re-runs the subject and compares against the committed numbers (recall/MRR within ±0.1); drift fails the PR.
+7. **Failed runs are withheld, not hidden.** When a weekly run fails for a subject, its numbers move to `results/stale/` and the leaderboard states the absence explicitly — stale numbers are never republished as fresh.
+8. **Composite pollution verdict.** `membench doctor` flags pollution on junk_hit_rate > 0.2, recall_retention < 0.7, *or* duplicate_amplification > 0.5 — not just one threshold.
 
 ## ➕ Adding a subject
 

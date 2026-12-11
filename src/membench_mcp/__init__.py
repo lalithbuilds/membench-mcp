@@ -1,3 +1,3 @@
 """membench-mcp: neutral benchmark + junk audit for MCP memory servers."""
 
-__version__ = "0.2.0"
+__version__ = "0.2.1"

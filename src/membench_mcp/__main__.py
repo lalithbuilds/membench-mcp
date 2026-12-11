@@ -28,7 +28,7 @@ from pathlib import Path
 from . import __version__
 from .client import McpClient
 from .descriptor import load_subject
-from .report import METRIC_COLS, SORT_ASC, load_results, render
+from .report import METRIC_COLS, metric_is_lower_better, load_results, render
 from .suites import SUITES
 from .suites.runner import SubjectRunner
 
@@ -57,21 +57,24 @@ def cmd_run(args) -> int:
         if s not in SUITES:
             print(f"unknown suite '{s}' (have: {', '.join(SUITES)})", file=sys.stderr)
             return 2
-    tmp = tempfile.mkdtemp(prefix="membench-")
     started = time.perf_counter()
     suites_out: dict = {}
-    client = None
-    try:
-        client, runner = _open_session(subject, tmp, args.timeout)
-        for name in suites:
-            print(f"[{subject.name}] running {name} suite...", file=sys.stderr)
+    # fresh server process + throwaway store PER SUITE: scale/pollution noise
+    # from one suite must never influence another suite's numbers
+    for name in suites:
+        tmp = tempfile.mkdtemp(prefix=f"membench-{name}-")
+        client = None
+        try:
+            print(f"[{subject.name}] {name}: fresh server + store...", file=sys.stderr)
+            client, runner = _open_session(subject, tmp, args.timeout)
             suites_out[name] = SUITES[name](runner)
+            suites_out[name]["isolated_run"] = True
             if "error" in suites_out[name]:
                 print(f"[{subject.name}] {name}: {suites_out[name]['error']}", file=sys.stderr)
-    finally:
-        if client:
-            client.close()
-        shutil.rmtree(tmp, ignore_errors=True)
+        finally:
+            if client:
+                client.close()
+            shutil.rmtree(tmp, ignore_errors=True)
 
     result = {
         "subject": subject.name,
@@ -119,9 +122,15 @@ def cmd_doctor(args) -> int:
     if "degraded" in res.get("detail", {}):
         for q in res["detail"]["degraded"][:5]:
             print(f"  degraded: {q}")
-    junk = m.get("junk_hit_rate", 0.0)
-    if junk > 0.2:
-        print("verdict: POLLUTED — noise meaningfully outranks truth; audit your ingestion.")
+    reasons = []
+    if m.get("junk_hit_rate", 0.0) > 0.2:
+        reasons.append(f"junk_hit_rate {m.get('junk_hit_rate')} > 0.2")
+    if m.get("recall_retention", 1.0) < 0.7:
+        reasons.append(f"recall_retention {m.get('recall_retention')} < 0.7")
+    if m.get("duplicate_amplification", 0.0) > 0.5:
+        reasons.append(f"duplicate_amplification {m.get('duplicate_amplification')} > 0.5")
+    if reasons:
+        print("verdict: POLLUTED — " + "; ".join(reasons))
         return 1
     print("verdict: ok")
     return 0
@@ -162,14 +171,46 @@ def cmd_lint(args) -> int:
     try:
         command = [_subst(a, tmp) for a in subject.command]
         env = {k: _subst(v, tmp) for k, v in subject.env.items()}
+        if subject.cwd and not Path(_subst(subject.cwd, tmp)).exists():
+            problems.append(f"cwd does not exist after {SUBST} substitution: {subject.cwd}")
         client = McpClient(command, env=env, timeout=args.timeout,
+                           cwd=_subst(subject.cwd, tmp) if subject.cwd else None,
                            stderr_path=str(Path(tmp) / "server-stderr.log"))
         available = set(client.tool_names())
         for role, spec in subject.tools.items():
             if spec.name not in available:
                 problems.append(f"tools.{role}: '{spec.name}' not in server's tools/list")
-        if subject.env and not any(SUBST in v for v in subject.env.values()):
-            problems.append(f"env: no {SUBST} isolation path — runs may touch live data")
+        for step in subject.setup:
+            if step.get("tool") not in available:
+                problems.append(f"setup: tool '{step.get('tool')}' not in server's tools/list")
+        if not (any(SUBST in a for a in subject.command)
+                or any(SUBST in v for v in subject.env.values())):
+            problems.append("no $MEMBENCH_TMPDIR isolation path in command or env — runs may touch live data")
+        # create → search round-trip: a just-created doc must be findable
+        if ("create" in subject.tools and subject.tools["create"].name in available
+                and "search" in subject.tools and subject.tools["search"].name in available):
+            runner = None
+            try:
+                runner = SubjectRunner(client, subject)  # runs setup exactly once
+            except Exception as exc:  # noqa: BLE001
+                problems.append(f"session setup failed: {str(exc)[:120]}")
+            if runner is not None:
+                probe = f"membench lint probe token zqxjv-{int(time.time())}"
+                try:
+                    runner.create(probe)
+                except Exception as exc:  # noqa: BLE001
+                    problems.append(f"create round-trip failed: {str(exc)[:120]}")
+                    runner = None
+                if runner is not None:
+                    found = False
+                    for _ in range(3):  # some servers index asynchronously
+                        texts = runner.search(probe)
+                        if texts:
+                            found = True
+                            break
+                        time.sleep(1.0)
+                    if not found:
+                        problems.append("round-trip failed: doc created but search returned nothing")
     except Exception as exc:  # noqa: BLE001
         problems.append(f"server failed to start/probe: {exc}")
     finally:
@@ -201,8 +242,8 @@ def cmd_compare(args) -> int:
             numeric = [(i, v) for i, v in enumerate(vals) if isinstance(v, (int, float))]
             if not numeric:
                 continue
-            asc = suite in SORT_ASC
-            best_i, _ = (min if asc else max)(numeric, key=lambda iv: iv[1])
+            pick = min if metric_is_lower_better(suite, col) else max
+            best_i, _ = pick(numeric, key=lambda iv: iv[1])
             cells = [f"{v:g}" if isinstance(v, (int, float)) else str(v) for v in vals]
             lines.append(f"| {col} | " + " | ".join(cells) + f" | **{rows[best_i]['subject']}** |")
         lines.append("")

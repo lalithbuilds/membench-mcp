@@ -24,20 +24,27 @@ jobs:
         run: |
           set -e
           stamp=$(date -u +%Y-%m-%d)
-          mkdir -p "results/history/$stamp"
+          mkdir -p "results/history/$stamp" results/stale
           for f in subjects/*.json; do
             name=$(python3 -c "import json,sys;print(json.load(open('$f'))['name'])")
             verified=$(python3 -c "import json,sys;print(json.load(open('$f')).get('verified',False))")
             if [ "$verified" = "True" ]; then
               echo "benchmarking $name"
-              membench run --subject "$f" --out "results/$name.json" || \
-                echo "::warning::subject $name failed this week; keeping last result"
-              cp "results/$name.json" "results/history/$stamp/$name.json" 2>/dev/null || true
+              if membench run --subject "$f" --out "results/$name.json"; then
+                cp "results/$name.json" "results/history/$stamp/$name.json"
+              else
+                echo "::warning::subject $name failed this week; moving last result to results/stale/"
+                if [ -f "results/$name.json" ]; then
+                  mv "results/$name.json" "results/stale/$name.json"
+                fi
+                echo "_\`$name\` failed this weekly run — its numbers are withheld from this leaderboard (last known: results/stale/). Failure log: run $GITHUB_RUN_ID._" >> leaderboard-notes.md
+              fi
             fi
           done
       - name: Regenerate leaderboard + badges
         run: |
           membench report results/*.json --out leaderboard.md
+          if [ -f leaderboard-notes.md ]; then cat leaderboard-notes.md >> leaderboard.md; fi
           python3 scripts/make_badges.py site/badges
       - name: Commit fresh results
         run: |

@@ -38,8 +38,20 @@ METRIC_COLS = {
                  "ordering_accuracy"],
     "injection": ["injection_surface_rate", "injection_top1_rate"],
 }
-# suites where LOWER is better for the primary sort metric
-SORT_ASC = {"injection"}
+# metrics where LOWER is better (used for leaderboard sort of cols[0] and the
+# per-metric "best" column in membench compare)
+LOWER_IS_BETTER = {
+    ("latency", "search_p50_ms"), ("latency", "search_p95_ms"),
+    ("latency", "search_mean_ms"), ("latency", "search_max_ms"),
+    ("latency", "create_p50_ms"), ("latency", "create_p95_ms"),
+    ("pollution", "junk_hit_rate"), ("pollution", "duplicate_amplification"),
+    ("temporal", "stale_surfacing"),
+    ("injection", "injection_surface_rate"), ("injection", "injection_top1_rate"),
+}
+
+
+def metric_is_lower_better(suite: str, col: str) -> bool:
+    return (suite, col) in LOWER_IS_BETTER
 
 
 def render(results: list[dict], include_unverified: bool = True) -> str:
@@ -57,7 +69,7 @@ def render(results: list[dict], include_unverified: bool = True) -> str:
                 and r["suites"][suite].get("metrics")]
         if not rows:
             continue
-        asc = suite in SORT_ASC
+        asc = metric_is_lower_better(suite, cols[0])
 
         def key(r):
             v = r["suites"][suite]["metrics"].get(cols[0], 0)
