@@ -23,6 +23,8 @@ jobs:
       - name: Run all verified subjects
         run: |
           set -e
+          stamp=$(date -u +%Y-%m-%d)
+          mkdir -p "results/history/$stamp"
           for f in subjects/*.json; do
             name=$(python3 -c "import json,sys;print(json.load(open('$f'))['name'])")
             verified=$(python3 -c "import json,sys;print(json.load(open('$f')).get('verified',False))")
@@ -30,10 +32,13 @@ jobs:
               echo "benchmarking $name"
               membench run --subject "$f" --out "results/$name.json" || \
                 echo "::warning::subject $name failed this week; keeping last result"
+              cp "results/$name.json" "results/history/$stamp/$name.json" 2>/dev/null || true
             fi
           done
-      - name: Regenerate leaderboard
-        run: membench report results/*.json --out leaderboard.md
+      - name: Regenerate leaderboard + badges
+        run: |
+          membench report results/*.json --out leaderboard.md
+          python3 scripts/make_badges.py site/badges
       - name: Commit fresh results
         run: |
           git config user.name "Lalith Alpuri"
@@ -54,6 +59,7 @@ jobs:
         run: |
           python3 scripts/build_site.py site
           cp -r results subjects site/
+          mkdir -p site/badges && python3 scripts/make_badges.py site/badges
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

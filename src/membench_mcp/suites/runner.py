@@ -20,6 +20,7 @@ class SubjectRunner:
     def __init__(self, client: McpClient, subject: Subject):
         self.client = client
         self.subject = subject
+        self.dupes_rejected = 0
         self._check_tools()
         self._run_setup()
 
@@ -54,7 +55,15 @@ class SubjectRunner:
                 args[k] = v.replace("{content_hash}", _short_hash(content))
             else:
                 args[k] = v
-        return self.client.call(spec.name, args)
+        try:
+            return self.client.call(spec.name, args)
+        except McpError as exc:
+            # a server refusing exact duplicates is dedup behavior, not a fault
+            msg = str(exc).lower()
+            if "duplicate" in msg or "already exist" in msg:
+                self.dupes_rejected += 1
+                return None
+            raise
 
     def search(self, query: str) -> list[str]:
         spec = self.subject.tools["search"]

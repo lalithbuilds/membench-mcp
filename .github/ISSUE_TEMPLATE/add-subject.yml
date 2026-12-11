@@ -1,0 +1,54 @@
+name: Add my memory server to the membench leaderboard
+description: Submit an MCP memory server to be benchmarked by membench-mcp
+labels: [subject-submission]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for submitting! membench-mcp benchmarks any MCP memory server
+        black-box over stdio from one declarative JSON descriptor. Three ways
+        to get on the leaderboard — fastest first:
+
+        1. **Self-serve (recommended):** run `membench init <your server command>`
+           to draft a descriptor, verify it, run
+           `membench run --subject your-subject.json`, and open a PR with the
+           descriptor + result JSON. Numbers from CI-verified runs only.
+        2. **Fill this issue** — maintainers will onboard it.
+        3. **Ask for a `membench init` walkthrough** in Discussions.
+  - type: input
+    id: repo
+    attributes:
+      label: Server repository / PyPI package
+      placeholder: e.g. github.com/you/your-memory-server or pypi.org/project/your-server
+    validations:
+      required: true
+  - type: textarea
+    id: launch
+    attributes:
+      label: Launch command (stdio)
+      description: The exact command that starts the MCP server on stdio, e.g. `uvx your-server` or `node dist/index.js`
+      placeholder: uvx your-server --stdio
+    validations:
+      required: true
+  - type: textarea
+    id: tools
+    attributes:
+      label: Create / search tool names
+      description: Which tools store and search memories? (names + main argument names)
+      placeholder: |
+        create: memory_add (content)
+        search: memory_search (query) → returns {"results": [{"content": "..."}]}
+    validations:
+      required: true
+  - type: textarea
+    id: env
+    attributes:
+      label: Env vars / data-dir isolation
+      description: How to point the server at a throwaway data directory (env var name etc.)
+  - type: checkboxes
+    id: consent
+    attributes:
+      label: Consent
+      options:
+        - label: I consent to membench-mcp publishing this server's benchmark numbers (positive or negative) with the launch command and descriptor
+          required: true

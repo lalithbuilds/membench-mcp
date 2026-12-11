@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "membench-mcp"
-version = "0.1.0"
+version = "0.2.0"
 description = "Neutral, zero-dependency benchmark and junk-audit harness for any MCP memory server, over stdio."
 readme = "README.md"
 requires-python = ">=3.10"

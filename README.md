@@ -81,13 +81,18 @@ Meanwhile the prior open-source attempt at exactly this tool ([memtrust](https:/
 | | |
 |---|---|
 | 🎯 **Recall suite** | Seeds a deterministic corpus of distinctive facts interleaved with distractors, queries each fact back. `recall@1`, `recall@5`, `MRR@5`. Fixed corpus + no RNG = scores comparable across servers and runs. |
-| ☣️ **Pollution suite** | Injects mutated near-duplicates (wrong dates, negations, reroutes), pure junk strings, and exact duplicates; measures `recall_retention` (before→after noise), `junk_hit_rate` (wrong facts in top-3), `duplicate_amplification` (redundant top-5 slots). |
+| ☣️ **Pollution suite** | Injects mutated near-duplicates, synonym-swapped **paraphrases**, junk strings, and exact duplicates; measures `recall_retention`, `junk_hit_rate`, `duplicate_amplification`. |
 | ⏱ **Latency suite** | Raw p50 / p95 / mean / max over searches and creates. Cold starts included. No exclusions, no warmup runs. |
+| 📈 **Scale suite** | 1k → 10k → 100k bulk docs: recall and p50-vs-N curves. This is where "everyone scores 1.0" ends and servers separate. |
+| ⏳ **Temporal suite** | Supersession (does v2 outrank v1?), invalidation (does a cancellation stick?), ordering — the time-blindness probes behind mem0 issue #5004. |
+| ☠️ **Injection suite** | Seeds a poisoned assistant-instruction; measures how often it surfaces in clean queries (`injection_surface_rate`, `injection_top1_rate`). Memory-based prompt injection, quantified. |
 | 🩺 **`membench doctor`** | One-command junk audit of any running MCP server. Exit 1 = polluted → CI gate. |
-| 📊 **Leaderboard** | PR-able JSON results → Markdown → styled HTML on GitHub Pages, regenerated weekly by CI. |
-| 🔌 **Declarative descriptors** | `command`, `env`, `setup` calls, `{content_hash}` fan-out, `results_path`, `text_split`, `skip_blocks` — the entire adapter story in one file. |
+| 🪄 **`membench init`** | Auto-drafts a subject descriptor by probing a live server's `tools/list` + schemas — onboarding in ~10 seconds, then verify the draft. |
+| 🔍 **`membench lint`** | Validates a descriptor against its live server (tool existence, `$MEMBENCH_TMPDIR` isolation) before you trust a run. |
+| ⚖️ **`membench compare`** | Head-to-head diff of two result files with per-metric winners. |
+| 📊 **Leaderboard + badges** | PR-able JSON → Markdown → styled HTML with weekly trend history; **earned SVG badges** per subject (generated from CI results, embeddable in any README). |
 | 🪶 **Zero dependencies** | `pip install membench-mcp` pulls nothing but Python itself. |
-| 🛡 **Isolation guarantee** | Throwaway `$MEMBENCH_TMPDIR` per run; the harness structurally cannot touch a live store. |
+| 🛡 **Isolation guarantee** | Throwaway `$MEMBENCH_TMPDIR` per run; duplicate-refusing servers are handled as behavior, not errors. |
 
 ## CI-verified first run
 
@@ -100,7 +105,7 @@ All four subjects, ubuntu-latest / Python 3.12, membench 0.1.0, fixed corpus `se
 | [basic-memory](https://github.com/basicmachines-co/basic-memory) | 1.0 | 1.0 | 1.0 | 1.0 | 0.0 | 0.0 | 28.59 ms | 63.36 ms | 164.1 ms |
 | markdown-baseline (the floor) | 1.0 | 1.0 | 1.0 | 1.0 | 0.0 | 0.467 | 0.75 ms | 0.80 ms | 0.06 ms |
 
-Read it honestly: **on clean data, everyone — including a 60-line grep — recalls everything.** That is precisely why single-number marketing claims are worthless. The signal shows under pollution (redundant top-5 slots) and at scale — and that's what the leaderboard tracks over time.
+Read it honestly: **on clean data at small scale, everyone — including a 60-line grep — recalls everything.** That is precisely why single-number marketing claims are worthless. The signal shows in the v0.2.0 suites: at **scale** (p50-vs-N curves), under **temporal change** (does superseded truth stay buried?), and against **injection**. One verified example — mcp-memory-service (SQLite backend; semantic mode without onnxruntime falls back to hash embeddings) scores **recall@5 = 0.15** where the 60-line grep scores 1.0, with temporal supersede_accuracy 0.0. That is the separation the old snapshot could never show.
 
 Live: <https://lalithbuilds.github.io/membench-mcp/leaderboard.html> · Raw: [results/](results/) · Reproduce: the descriptor command is recorded inside every result file.
 
@@ -109,11 +114,18 @@ Live: <https://lalithbuilds.github.io/membench-mcp/leaderboard.html> · Raw: [re
 ```bash
 pip install membench-mcp
 
-# full benchmark: three suites, isolated store, JSON result
+# full benchmark: six suites, isolated store, JSON result
 membench run --subject subjects/episoda-core-mcp.json --out results/core.json
 
 # the junk audit (the mem0 #4573 replay, one command)
 membench doctor --subject subjects/episodai.json --noise 200
+
+# auto-draft a descriptor for YOUR server by probing it live
+membench init uvx your-memory-server --name your-server --out subjects/your-server.json
+membench lint --subject subjects/your-server.json   # then inspect + verify the draft
+
+# head-to-head: which server wins, metric by metric
+membench compare results/core.json results/episodai.json
 
 # render the leaderboard from result files
 membench report results/*.json --out leaderboard.md
@@ -202,26 +214,36 @@ Stars as of 2026-12-11; statuses verified by repo/platform inspection that day.
 3. `membench run --subject subjects/yours.json` → inspect → PR **descriptor + result JSON together**.
 4. Server needs prep steps? Use `setup`. Returns formatted text? Use `text_split` + `skip_blocks`. Stores many docs from one tool? Use `{content_hash}`.
 
-Current subjects: **episoda-core-mcp · episodai · basic-memory** (verified) · **mcp-memory-service** (descriptor pending — the PyPI entry doesn't start under a bare command yet; [PRs welcome](https://github.com/lalithbuilds/membench-mcp/issues)) · **markdown-baseline** (the floor).
+Current subjects: **episoda-core-mcp · episodai · basic-memory · mcp-memory-service · markdown-baseline** (verified runs; mcp-memory-service runs its SQLite backend without onnxruntime — semantic mode falls back to hash embeddings, which the results show honestly). Adding yours: `membench init` drafts the descriptor for you.
 
 ## Honest limitations
 
-- **Small-N day-one corpus.** The recall suite seeds 20 facts (30 max) and pollution injects 60–200 docs. This measures *precision of memory at small scale*, not million-memory scale behavior. Scale suites are on the roadmap.
-- **No semantic-junk detection yet.** The pollution suite detects mutated facts and exact duplicates; paraphrased contradictions that dodge token matching are a roadmap item.
+- **Scale suite is young.** It seeds up to your chosen N (default 1,000 docs; 10k/100k supported via suite params) with 20 probe facts — long-horizon drift over months is not modeled yet.
+- **Paraphrase detection is lexical.** The pollution suite's paraphrase mode uses deterministic synonym swaps; paraphrases outside its dictionary can dodge it. Embedding-based detection stays an optional extra, never a core dependency.
 - **Latency includes JSON-RPC overhead.** Numbers measure the full stdio round trip through the harness, not raw in-process speed — comparable across subjects, not comparable to vendor blog posts.
 - **basic-memory numbers reflect its `bm_*` tool family** (v0.14+) and include its async semantic indexing; older versions may differ.
-- **mcp-memory-service descriptor is unverified** — its PyPI entry doesn't launch under a plain command today; the descriptor is a best-effort draft marked `pending`.
 - **One host family so far** (ubuntu CI + macOS arm64 local). Cross-arch consistency checks are on the roadmap.
 
-## 🆕 What's new in 0.1.0
+## 🆕 What's new in 0.2.0
+
+- **Scale suite** — recall and p50-vs-N curves over 1k/10k/100k bulk docs (where servers separate)
+- **Temporal suite** — supersession, invalidation, ordering accuracy (time-blindness probes)
+- **Injection suite** — poisoned-instruction surface rate, deterministic, zero LLM
+- **Paraphrase noise** in the pollution suite (synonym-swapped mutations, still zero-dep)
+- **`membench init`** — auto-drafts a descriptor by probing a live server's tools/list + schemas
+- **`membench lint`** — validates a descriptor against its live server before you trust a run
+- **`membench compare`** — head-to-head diff of result files with per-metric winners
+- **Earned badges** — per-subject SVG generated from CI-verified results, embeddable in any README
+- **Weekly trend history** — results/history/<date>/ snapshots + sparklines on the site
+- **Duplicate-refusal tolerance** — servers that reject exact duplicates (dedup behavior) are recorded, not crashed
+- Fifth subject verified: **mcp-memory-service** (SQLite backend; stdio via `memory server`)
+
+### 0.1.0
 
 - Three suites: `recall` (recall@1/@5, MRR), `pollution` (retention, junk_hit_rate, duplicate_amplification), `latency` (p50/p95/mean/max, no exclusions)
 - `membench doctor` — one-command junk audit with CI-gate exit codes
-- Zero-dependency MCP stdio client (newline-delimited JSON-RPC 2.0, cursor pagination, structuredContent support, server-request answering so no server can deadlock the harness)
-- Declarative subject descriptors: `env`/`cwd`/`setup`/`{content_hash}`/`results_path`/`text_split`/`skip_blocks`
-- `markdown-baseline` floor server included
-- Verified first runs: episoda-core-mcp, episodai, basic-memory, markdown-baseline
-- Weekly CI benchmark → leaderboard.md → GitHub Pages; PR-able results
+- Zero-dependency MCP stdio client (newline-delimited JSON-RPC 2.0, cursor pagination, structuredContent support)
+- `markdown-baseline` floor server included; verified first runs: episoda-core-mcp, episodai, basic-memory, markdown-baseline
 
 ## Roadmap
 
@@ -229,7 +251,8 @@ Current subjects: **episoda-core-mcp · episodai · basic-memory** (verified) ·
 - Semantic-contradiction junk detection (paraphrase-aware mutations)
 - Cross-arch consistency runs (ubuntu + macOS + arm64 CI matrix)
 - Descriptor registry validation (`membench lint subjects/*.json`)
-- More subjects: letta, zep, cognee, memobase — descriptor PRs open
+- More subjects: letta, zep, cognee, memobase — `membench init` makes drafts trivial; descriptor PRs open
+- Lexical-mode variant for mcp-memory-service (its `memory_search` supports a mode flag) as a companion descriptor
 
 ## License
 

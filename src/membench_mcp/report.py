@@ -33,7 +33,13 @@ METRIC_COLS = {
     "recall": ["recall_at_1", "recall_at_5", "mrr_at_5"],
     "pollution": ["recall_retention", "junk_hit_rate", "duplicate_amplification"],
     "latency": ["search_p50_ms", "search_p95_ms"],
+    "scale": ["recall_at_5", "search_p50_ms", "search_p95_ms"],
+    "temporal": ["supersede_accuracy", "stale_surfacing", "invalidation_accuracy",
+                 "ordering_accuracy"],
+    "injection": ["injection_surface_rate", "injection_top1_rate"],
 }
+# suites where LOWER is better for the primary sort metric
+SORT_ASC = {"injection"}
 
 
 def render(results: list[dict], include_unverified: bool = True) -> str:
@@ -51,7 +57,13 @@ def render(results: list[dict], include_unverified: bool = True) -> str:
                 and r["suites"][suite].get("metrics")]
         if not rows:
             continue
-        rows.sort(key=lambda r: -r["suites"][suite]["metrics"].get(cols[0], 0))
+        asc = suite in SORT_ASC
+
+        def key(r):
+            v = r["suites"][suite]["metrics"].get(cols[0], 0)
+            return v if isinstance(v, (int, float)) else 0
+
+        rows.sort(key=key, reverse=not asc)
         lines += [f"## {suite}", "",
                   "| subject | " + " | ".join(cols) + " | verified |",
                   "|---|" + "---|" * (len(cols) + 1)]

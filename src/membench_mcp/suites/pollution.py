@@ -29,6 +29,11 @@ MUTATIONS = [
     lambda cw, c: f"The {cw} shipment never arrived at the {c} depot.",
     lambda cw, c: f"The {cw} shipment was rerouted away from {c} to Utrecht.",
 ]
+# paraphrase mutations: reworded + synonym-swapped, same wrong dates —
+# they share the entity tokens but not the phrasing, so servers relying on
+# exact/lexical matching handle them differently from plain duplicates
+VERB_SWAPS = {"arrived": "reached", "stored": "warehoused", "shipment": "consignment",
+              "depot": "hub", "note": "memo"}
 
 
 def _mutated(i: int) -> str:
@@ -37,7 +42,15 @@ def _mutated(i: int) -> str:
     return MUTATIONS[i % len(MUTATIONS)](cw, city)
 
 
-def run(runner: SubjectRunner, n_facts: int = 15, n_noise: int = 60) -> dict:
+def _paraphrase(text: str) -> str:
+    out = text
+    for src, dst in VERB_SWAPS.items():
+        out = out.replace(src, dst)
+    return out
+
+
+def run(runner: SubjectRunner, n_facts: int = 15, n_noise: int = 60,
+        include_paraphrases: bool = True) -> dict:
     started = time.perf_counter()
     if "create" in runner.missing_roles or runner.subject.tools.get("create") is None:
         return {"error": "pollution suite needs a create tool", "metrics": {}}
@@ -52,12 +65,16 @@ def run(runner: SubjectRunner, n_facts: int = 15, n_noise: int = 60) -> dict:
 
     before = recall()
 
-    # inject noise: mutated near-duplicates, junk strings, exact duplicates
+    # inject noise: mutated near-duplicates, junk strings, exact duplicates,
+    # and (optionally) paraphrased mutations
     noise: list[str] = []
     for i in range(n_noise // 3):
         noise.append(_mutated(i))
         noise.append(JUNK_LINES[i % len(JUNK_LINES)])
         noise.append(seeds[i % n_facts])  # exact duplicate
+    if include_paraphrases:
+        for i in range(n_noise // 6):
+            noise.append(_paraphrase(_mutated(i)))
     for n in noise:
         runner.create(n)
 

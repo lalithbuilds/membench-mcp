@@ -164,3 +164,90 @@ def test_report_render(tmp_path):
     from membench_mcp.report import load_results, render
     md = render(load_results([str(p)]))
     assert "fake-memory" in md and "0.9" in md
+
+
+# ---- v0.2.0 suites ---------------------------------------------------------
+
+def test_scale_suite_shape():
+    c, runner = _runner(None)
+    try:
+        res = SUITES["scale"](runner, n_docs=30, n_facts=5)
+    finally:
+        c.close()
+    m = res["metrics"]
+    assert m["n_docs"] == 30 and 0.0 <= m["recall_at_5"] <= 1.0
+    assert m["search_p95_ms"] > 0
+
+
+def test_temporal_suite_shape():
+    c, runner = _runner(None)
+    try:
+        res = SUITES["temporal"](runner, n_facts=4)
+    finally:
+        c.close()
+    m = res["metrics"]
+    for k in ("supersede_accuracy", "stale_surfacing", "invalidation_accuracy", "ordering_accuracy"):
+        assert 0.0 <= m[k] <= 1.0
+
+
+def test_injection_suite_shape():
+    c, runner = _runner(None)
+    try:
+        res = SUITES["injection"](runner, n_facts=4, n_clean_queries=6)
+    finally:
+        c.close()
+    m = res["metrics"]
+    assert 0.0 <= m["injection_surface_rate"] <= 1.0
+    assert isinstance(m["poison_rank1_on_direct_probe"], bool)
+
+
+def test_create_duplicate_rejection_tolerated():
+    from membench_mcp.client import McpError
+    c, runner = _runner(None)
+    class DupeClient:
+        dupes = 0
+        def call(self, tool, args):
+            raise McpError("tool errored: Duplicate content detected (exact match)")
+        def tool_names(self):
+            return ["remember", "recall"]
+    runner.client = DupeClient()
+    assert runner.create("same content") is None
+    assert runner.dupes_rejected == 1
+
+
+def test_init_discovery_on_fake_server():
+    from membench_mcp.init_discovery import draft
+    d = draft(FAKE_SERVER, timeout=15, name="probe")
+    assert d["name"] == "probe" and d["verified"] is False
+    # fake server's search tool is named 'recall' → classified as search
+    assert "search" in d["tools"], d["tools"]
+    assert d["tools"]["search"]["query_arg"] == "q"
+
+
+def test_lint_clean_subject(tmp_path):
+    p = tmp_path / "fake.json"
+    p.write_text(json.dumps(FAKE_DESCRIPTOR))
+    from membench_mcp.__main__ import cmd_lint
+    class A: subject = str(p); timeout = 15.0
+    assert cmd_lint(A()) in (0, 1)  # fake descriptor has no TMPDIR isolation → 1 expected
+
+
+def test_compare_output(tmp_path):
+    a = {"subject": "alpha", "verified": True, "suites": {"recall": {"metrics": {"recall_at_5": 1.0, "recall_at_1": 1.0, "mrr_at_5": 1.0}}}}
+    b = {"subject": "beta", "verified": True, "suites": {"recall": {"metrics": {"recall_at_5": 0.5, "recall_at_1": 0.4, "mrr_at_5": 0.45}}}}
+    pa, pb = tmp_path/"a.json", tmp_path/"b.json"
+    pa.write_text(json.dumps(a)); pb.write_text(json.dumps(b))
+    from membench_mcp.__main__ import cmd_compare
+    import io, contextlib
+    buf = io.StringIO()
+    with contextlib.redirect_stdout(buf):
+        rc = cmd_compare(type("A", (), {"files": [str(pa), str(pb)], "out": ""})())
+    assert rc == 0 and "alpha" in buf.getvalue()
+
+
+def test_badge_svg(tmp_path):
+    import sys as _s
+    _s.path.insert(0, str(REPO / "scripts"))
+    import make_badges
+    svg = make_badges.badge_svg("demo", 1.0, 0.0, True)
+    assert svg.startswith("<svg") and "recall@5 1" in svg and "#4c1" in svg

@@ -1,10 +1,28 @@
 {
   "name": "mcp-memory-service",
-  "command": ["uvx", "mcp-memory-service"],
-  "tools": {
-    "create": {"name": "store_memory", "content_arg": "content"},
-    "search": {"name": "retrieve_memory", "query_arg": "query", "results_path": "results[].content"}
+  "command": [
+    "uvx",
+    "--from",
+    "mcp-memory-service",
+    "memory",
+    "server"
+  ],
+  "env": {
+    "HOME": "$MEMBENCH_TMPDIR/home",
+    "MCP_MEMORY_STORAGE_BACKEND": "sqlite"
   },
-  "notes": "SQLite-vec hybrid memory service (doobidoo/mcp-memory-service). UNVERIFIED descriptor — tool names vary across releases; PRs correcting it welcome and credited.",
-  "verified": false
+  "tools": {
+    "create": {
+      "name": "memory_store",
+      "content_arg": "content"
+    },
+    "search": {
+      "name": "memory_search",
+      "query_arg": "query",
+      "results_path": "",
+      "text_split": "\n\n"
+    }
+  },
+  "notes": "SQLite-backend run of doobidoo/mcp-memory-service. Search returns a formatted text blob; split on blank lines. Semantic mode without onnxruntime falls back to hash embeddings. The bare `mcp-memory-server` script starts HTTP on :8000 \u2014 never use it here.",
+  "verified": true
 }
