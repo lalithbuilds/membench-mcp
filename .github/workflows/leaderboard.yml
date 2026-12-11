@@ -10,9 +10,40 @@ permissions:
   pages: write
   id-token: write
 
+concurrency:
+  group: leaderboard
+  cancel-in-progress: false
+
 jobs:
-  bench:
+  plan:
     runs-on: ubuntu-latest
+    outputs:
+      subjects: ${{ steps.list.outputs.subjects }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: list
+        run: |
+          names=$(python3 - <<'PY'
+          import json, glob
+          out = []
+          for f in sorted(glob.glob("subjects/*.json")):
+              d = json.load(open(f))
+              if d.get("verified"):
+                  out.append(d["name"])
+          print(json.dumps(out))
+          PY
+          )
+          echo "subjects=$names" >> "$GITHUB_OUTPUT"
+          echo "verified subjects: $names"
+
+  bench:
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        subject: ${{ fromJSON(needs.plan.outputs.subjects) }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -20,30 +51,57 @@ jobs:
           python-version: "3.12"
       - uses: astral-sh/setup-uv@v5
       - run: pip install .
-      - name: Run all verified subjects
+      - name: Benchmark ${{ matrix.subject }} (fresh store, 3 repeats)
         run: |
-          set -e
+          membench run --subject "subjects/${{ matrix.subject }}.json" \
+            --repeat 3 --out "results/${{ matrix.subject }}.json"
+      - name: Threshold gate (guard the leaderboard from regressed runs)
+        run: |
+          membench gate "results/${{ matrix.subject }}.json" \
+            --rule "recall.recall_at_5>=0.5" || {
+              echo "::warning::subject ${{ matrix.subject }} failed its gate; result withheld"
+              exit 1
+            }
+      - uses: actions/upload-artifact@v4
+        if: success()
+        with:
+          name: result-${{ matrix.subject }}
+          path: results/${{ matrix.subject }}.json
+          if-no-files-found: error
+
+  leaderboard:
+    needs: [plan, bench]
+    if: always() && !cancelled()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install .
+      - name: Collect fresh results
+        continue-on-error: true
+        uses: actions/download-artifact@v4
+        with:
+          pattern: result-*
+          merge-multiple: true
+          path: results/
+      - name: Withhold failed subjects, note the gap honestly
+        run: |
+          mkdir -p results/history
           stamp=$(date -u +%Y-%m-%d)
-          mkdir -p "results/history/$stamp" results/stale
-          for f in subjects/*.json; do
-            name=$(python3 -c "import json,sys;print(json.load(open('$f'))['name'])")
-            verified=$(python3 -c "import json,sys;print(json.load(open('$f')).get('verified',False))")
-            if [ "$verified" = "True" ]; then
-              echo "benchmarking $name"
-              if membench run --subject "$f" --out "results/$name.json"; then
-                cp "results/$name.json" "results/history/$stamp/$name.json"
-              else
-                echo "::warning::subject $name failed this week; moving last result to results/stale/"
-                if [ -f "results/$name.json" ]; then
-                  mv "results/$name.json" "results/stale/$name.json"
-                fi
-                echo "_\`$name\` failed this weekly run — its numbers are withheld from this leaderboard (last known: results/stale/). Failure log: run $GITHUB_RUN_ID._" >> leaderboard-notes.md
-              fi
+          for name in $(echo '${{ needs.plan.outputs.subjects }}' | python3 -c "import json,sys;print(' '.join(json.load(sys.stdin)))"); do
+            if [ -f "results/$name.json" ]; then
+              mkdir -p "results/history/$stamp"
+              cp "results/$name.json" "results/history/$stamp/$name.json"
+            elif [ -f "results/$name.json.old" ] || git cat-file -e "HEAD:results/$name.json" 2>/dev/null; then
+              git checkout HEAD -- "results/$name.json" 2>/dev/null || true
+              echo "_\`$name\` failed this weekly run — last verified numbers shown, fresh run withheld (run $GITHUB_RUN_ID)._" >> leaderboard-notes.md
             fi
           done
-      - name: Regenerate leaderboard + badges
+      - name: Regenerate leaderboard (with WoW deltas) + badges
         run: |
-          membench report results/*.json --out leaderboard.md
+          membench report results/*.json --history "results/history/*/*.json" --out leaderboard.md
           if [ -f leaderboard-notes.md ]; then cat leaderboard-notes.md >> leaderboard.md; fi
           python3 scripts/make_badges.py site/badges
       - name: Commit fresh results
@@ -55,13 +113,16 @@ jobs:
           git push
 
   pages:
-    needs: bench
+    needs: leaderboard
+    if: always() && !cancelled() && needs.leaderboard.result == 'success'
     runs-on: ubuntu-latest
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: main  # the leaderboard job just pushed fresh results; deploy those, not the trigger SHA
       - name: Build site
         run: |
           python3 scripts/build_site.py site

@@ -20,7 +20,10 @@
       "name": "memory_search",
       "query_arg": "query",
       "results_path": "",
-      "text_split": "\n\n"
+      "text_split": "\n\n",
+      "skip_blocks": [
+        "Found "
+      ]
     }
   },
   "notes": "SQLite-backend run of doobidoo/mcp-memory-service. Search returns a formatted text blob; split on blank lines. Semantic mode without onnxruntime falls back to hash embeddings. The bare `mcp-memory-server` script starts HTTP on :8000 \u2014 never use it here.",

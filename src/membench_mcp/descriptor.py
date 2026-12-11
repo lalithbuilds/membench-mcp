@@ -102,11 +102,20 @@ class Subject:
         return "search" in self.tools
 
 
+TOOL_SPEC_KEYS = {"name", "content_arg", "query_arg", "id_arg", "results_path",
+                  "text_split", "skip_blocks", "extra"}
+SUBJECT_KEYS = {"name", "command", "env", "tools", "cwd", "notes", "verified", "setup"}
+
+
 def load_subject(path: str | Path) -> Subject:
     raw = json.loads(Path(path).read_text())
     for key in ("name", "command", "tools"):
         if key not in raw:
             raise ValueError(f"subject {path}: missing required key '{key}'")
+    unknown = set(raw) - SUBJECT_KEYS
+    if unknown:
+        raise ValueError(f"subject {path}: unknown key(s) {sorted(unknown)} — "
+                         f"typo? allowed: {sorted(SUBJECT_KEYS)}")
     if not isinstance(raw["command"], list) or not raw["command"]:
         raise ValueError(f"subject {path}: 'command' must be a non-empty list")
     if "search" not in raw["tools"]:
@@ -117,6 +126,10 @@ def load_subject(path: str | Path) -> Subject:
             raise ValueError(f"subject {path}: unknown tool role '{role}'")
         if "name" not in spec:
             raise ValueError(f"subject {path}: tools.{role} missing 'name'")
+        spec_unknown = set(spec) - TOOL_SPEC_KEYS
+        if spec_unknown:
+            raise ValueError(f"subject {path}: tools.{role} unknown key(s) {sorted(spec_unknown)} — "
+                             f"typo? allowed: {sorted(TOOL_SPEC_KEYS)}")
         tools[role] = ToolSpec(
             name=spec["name"],
             content_arg=spec.get("content_arg", "content"),
@@ -143,9 +156,30 @@ def load_subject(path: str | Path) -> Subject:
 
 _WORD_RE = re.compile(r"[a-z0-9]+")
 
+# canonicalization so servers that rephrase ("consignment reached the hub")
+# get fair credit without loosening discriminative matching — paraphrased
+# WRONG facts still fail because dates/codewords never canonicalize across
+SYNONYMS = {
+    "consignment": "shipment", "parcel": "shipment", "delivery": "shipment",
+    "reached": "arrived", "landed": "arrived",
+    "hub": "depot", "warehouse": "depot", "facility": "depot",
+    "warehoused": "stored", "stocked": "stored", "kept": "stored",
+    "memo": "note", "record": "note",
+}
+
+_MONTHS = {"january": "01", "february": "02", "march": "03", "april": "04",
+           "may": "05", "june": "06", "july": "07", "august": "08",
+           "september": "09", "october": "10", "november": "11", "december": "12"}
+
+_DATE_RE = re.compile(r"\b(" + "|".join(_MONTHS) + r")\s+(\d{1,2})(?:st|nd|rd|th)?,?\s+(20\d{2})\b", re.I)
+
 
 def normalize(text: str) -> str:
-    return " ".join(_WORD_RE.findall(text.lower()))
+    low = text.lower()
+    # "March 7, 2026" -> "2026 03 07" so month-name and ISO dates match
+    low = _DATE_RE.sub(lambda m: f"{m.group(3)} {_MONTHS[m.group(1).lower()]} {int(m.group(2)):02d}", low)
+    tokens = _WORD_RE.findall(low)
+    return " ".join(SYNONYMS.get(t, t) for t in tokens)
 
 
 def hit(texts: list[str], needle: str) -> bool:

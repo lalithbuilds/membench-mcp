@@ -44,11 +44,11 @@ def question(i: int) -> str:
 
 def run(runner: SubjectRunner, n_facts: int = 20, n_distractors: int = 10) -> dict:
     started = time.perf_counter()
-    n_facts = min(n_facts, len(CODEWORDS))
+    n_facts = max(1, min(n_facts, len(CODEWORDS)))
     if "create" in runner.missing_roles or runner.subject.tools.get("create") is None:
         return {"error": "recall suite needs a create tool", "metrics": {}}
 
-    seeds = [fact(i) for i in range(n_facts)]
+    seeds = [runner.tag(fact(i)) for i in range(n_facts)]
     distract = [DISTRACTORS[i % len(DISTRACTORS)] for i in range(n_distractors)]
     interleaved: list[str] = []
     for i in range(max(n_facts, n_distractors)):

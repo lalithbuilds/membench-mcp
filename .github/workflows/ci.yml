@@ -7,9 +7,10 @@ on:
 
 jobs:
   test:
-    runs-on: ubuntu-latest
+    runs-on: ${{ matrix.os }}
     strategy:
       matrix:
+        os: [ubuntu-latest, macos-latest]
         python: ["3.10", "3.12", "3.13"]
     steps:
       - uses: actions/checkout@v4
@@ -69,6 +70,6 @@ jobs:
             [ "$verified" = "True" ] || continue
             [ -f "$r" ] || continue
             echo "provenance check: $name"
-            python3 scripts/check_provenance.py "$f" "$r" || fail=1
+            python3 scripts/check_provenance.py "$f" "$r" --full || fail=1
           done
           exit $fail

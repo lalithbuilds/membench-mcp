@@ -21,6 +21,13 @@ GET_HINTS = ("get", "read", "fetch", "detail")
 SKIP_HINTS = ("delete", "edit", "update", "checkpoint", "stats", "schema", "graph_relation",
               "consolidate", "visualize", "ingest", "project", "context", "help", "man")
 
+# stronger names win within a role: bm_search beats bm_find, remember beats add_note
+_ROLE_NAME_PREFERENCE = {
+    "search": ("search", "query", "recall", "retrieve", "lookup", "find"),
+    "create": ("remember", "add", "save", "store", "create", "write", "insert", "upsert"),
+    "get": ("get", "read", "fetch", "detail"),
+}
+
 
 def _classify(name: str, description: str) -> str | None:
     n, d = name.lower(), description.lower()
@@ -33,6 +40,15 @@ def _classify(name: str, description: str) -> str | None:
     if any(h in n for h in GET_HINTS):
         return "get"
     return None
+
+
+def _role_rank(role: str, name: str) -> int:
+    """Lower = preferred candidate for the role (first matching hint wins)."""
+    n = name.lower()
+    for i, hint in enumerate(_ROLE_NAME_PREFERENCE.get(role, ())):
+        if hint in n:
+            return i
+    return len(_ROLE_NAME_PREFERENCE.get(role, ()))
 
 
 def _content_arg(schema: dict) -> str:
@@ -91,12 +107,13 @@ def draft(command: list[str], env: dict | None = None, name: str | None = None,
     client = McpClient(command, env=env, timeout=timeout, stderr_path=stderr_path)
     try:
         tools = client.list_tools()
-        picked: dict[str, dict] = {}
+        candidates: dict[str, list[tuple[int, dict]]] = {}
         for t in tools:
-            tname = t.get("name", "")
-            role = _classify(tname, t.get("description", ""))
-            if role and role not in picked:
-                picked[role] = t
+            role = _classify(t.get("name", ""), t.get("description", ""))
+            if role:
+                candidates.setdefault(role, []).append((_role_rank(role, t["name"]), t))
+        picked = {role: min(cands, key=lambda rt: rt[0])[1]
+                  for role, cands in candidates.items()}
 
         desc: dict = {"name": name or (command[0] if command else "unknown"),
                       "command": command, "env": env or {}, "tools": {}, "verified": False,
@@ -134,7 +151,9 @@ def draft(command: list[str], env: dict | None = None, name: str | None = None,
 
 def main(argv=None) -> int:
     p = argparse.ArgumentParser(prog="membench-init", description=__doc__)
-    p.add_argument("command", nargs="+", help="server launch command")
+    p.add_argument("command", nargs="+",
+                   help="server launch command — membench flags first, then '--': "
+                        "membench-init --name x -- uvx --from pkg server --stdio")
     p.add_argument("--name", default=None)
     p.add_argument("--env", default="", help="KEY=VALUE,KEY2=VALUE2 passed to the server")
     p.add_argument("--out", default="", help="write draft descriptor here")

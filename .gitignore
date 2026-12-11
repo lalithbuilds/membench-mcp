@@ -7,3 +7,5 @@ build/
 .pytest_cache/
 results/ci-*.json
 .DS_Store
+
+$MEMBENCH_TMPDIR/

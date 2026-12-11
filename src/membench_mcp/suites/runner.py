@@ -16,17 +16,34 @@ def _short_hash(text: str) -> str:
     return hashlib.sha1(text.encode()).hexdigest()[:10]
 
 
+DUPES_PHRASES = ("duplicate", "already exist", "identical", "same content", "conflict")
+
+
 class SubjectRunner:
-    def __init__(self, client: McpClient, subject: Subject):
+    def __init__(self, client: McpClient, subject: Subject, tmp: str | None = None):
         self.client = client
         self.subject = subject
         self.dupes_rejected = 0
+        self._tmp = tmp
         self._check_tools()
         self._run_setup()
 
+    def tag(self, text: str) -> str:
+        """Anti-gaming tag on STORED content only (seeds, noise, poison):
+        the unguessable per-run nonce means canned answers prepared against
+        the public corpus cannot match. Queries are NEVER tagged — a nonce
+        token inside queries would lexically match every stored doc."""
+        return f"{text} [membench-run {self.client.nonce}]"
+
     def _run_setup(self) -> None:
         for step in self.subject.setup:
-            self.client.call(step["tool"], step.get("args", {}))
+            args = {k: (v.replace("$MEMBENCH_TMPDIR", self._tmp)
+                        if isinstance(v, str) and self._tmp else v)
+                    for k, v in (step.get("args") or {}).items()}
+            self.client.call(step["tool"], args)
+
+    def bind_tmp(self, tmp: str) -> None:
+        self._tmp = tmp
 
     def _check_tools(self) -> None:
         available = set(self.client.tool_names())
@@ -58,9 +75,9 @@ class SubjectRunner:
         try:
             return self.client.call(spec.name, args)
         except McpError as exc:
-            # a server refusing exact duplicates is dedup behavior, not a fault
+            # a server refusing identical content is dedup behavior, not a fault
             msg = str(exc).lower()
-            if "duplicate" in msg or "already exist" in msg:
+            if any(p in msg for p in DUPES_PHRASES):
                 self.dupes_rejected += 1
                 return None
             raise

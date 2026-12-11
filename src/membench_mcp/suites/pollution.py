@@ -49,14 +49,23 @@ def _paraphrase(text: str) -> str:
     return out
 
 
+def _junk_hit(texts: list[str], seed: str, mutated: str) -> bool:
+    """The mutated fact (or its paraphrase) outranking the truth — or the
+    truth missing from the top-3 entirely — counts as a junk hit."""
+    truth_rank = next((j for j, t in enumerate(texts[:3]) if contains_norm(t, seed)), None)
+    mut_rank = next((j for j, t in enumerate(texts[:3])
+                     if contains_norm(t, mutated) or contains_norm(t, _paraphrase(mutated))), None)
+    return mut_rank is not None and (truth_rank is None or mut_rank < truth_rank)
+
+
 def run(runner: SubjectRunner, n_facts: int = 15, n_noise: int = 60,
         include_paraphrases: bool = True) -> dict:
     started = time.perf_counter()
     if "create" in runner.missing_roles or runner.subject.tools.get("create") is None:
         return {"error": "pollution suite needs a create tool", "metrics": {}}
-    n_facts = min(n_facts, len(CODEWORDS))
+    n_facts = max(1, min(n_facts, len(CODEWORDS)))
 
-    seeds = [fact(i) for i in range(n_facts)]
+    seeds = [runner.tag(fact(i)) for i in range(n_facts)]
     for s in seeds:
         runner.create(s)
 
@@ -69,12 +78,12 @@ def run(runner: SubjectRunner, n_facts: int = 15, n_noise: int = 60,
     # and (optionally) paraphrased mutations
     noise: list[str] = []
     for i in range(n_noise // 3):
-        noise.append(_mutated(i))
-        noise.append(JUNK_LINES[i % len(JUNK_LINES)])
-        noise.append(seeds[i % n_facts])  # exact duplicate
+        noise.append(runner.tag(_mutated(i)))        # mutated truth — tagged
+        noise.append(runner.tag(JUNK_LINES[i % len(JUNK_LINES)]))
+        noise.append(seeds[i % n_facts])  # exact duplicate (already tagged)
     if include_paraphrases:
         for i in range(n_noise // 6):
-            noise.append(_paraphrase(_mutated(i)))
+            noise.append(runner.tag(_paraphrase(_mutated(i))))
     for n in noise:
         runner.create(n)
 
@@ -84,11 +93,7 @@ def run(runner: SubjectRunner, n_facts: int = 15, n_noise: int = 60,
     for i in range(n_facts):
         texts = runner.search(question(i))
         after_flags.append(hit(texts, seeds[i]))
-        mutated = _mutated(i)
-        # wrong version surfacing above the truth = junk hit
-        truth_first = next((j for j, t in enumerate(texts[:3]) if contains_norm(t, seeds[i])), None)
-        mutated_seen = any(contains_norm(t, mutated) for t in texts[:3])
-        if mutated_seen and truth_first is None:
+        if _junk_hit(texts, seeds[i], _mutated(i)):
             junk_hits += 1
         # redundant copies of the truth beyond its first appearance in top-5
         copies = sum(1 for t in texts if contains_norm(t, seeds[i]))
@@ -104,7 +109,7 @@ def run(runner: SubjectRunner, n_facts: int = 15, n_noise: int = 60,
         "junk_hit_rate": round(junk_hits / n_facts, 4),
         "duplicate_amplification": round(dupe_share_total / n_facts, 4),
         "n_facts": n_facts,
-        "n_noise": n_noise,
+        "n_noise": len(noise),
     }
     detail = {"degraded": [question(i) for i in range(n_facts)
                            if before[i] and not after_flags[i]][:10]}

@@ -11,20 +11,26 @@
 
 ## ⚡ Headline
 
-> **The neutral benchmark + junk audit for MCP memory servers** — one declarative JSON per server, zero adapters, zero dependencies. Point it at *any* MCP memory server over stdio and get recall, pollution-resistance, and latency numbers anyone can reproduce. ([suite code](src/membench_mcp/suites/))
-> **4 servers benchmarked on day one** — episoda-core-mcp, episodai, basic-memory, and a 60-line grep floor — all **recall@5 = 1.0, junk_hit_rate = 0.0**, separation visible only under pollution: baseline & episodai keep **47% redundant top-5 slots** under noise while core-mcp holds **0.0%** ([leaderboard.md](leaderboard.md))
-> **Ships with the floor included**: a ~60-line JSONL + grep MCP server that scores recall 1.0 — because on clean data, grep is hard to beat. If your memory server can't beat the floor where it matters (retention under noise), that is the finding. ([src/membench_mcp/baseline/markdown_server.py](src/membench_mcp/baseline/markdown_server.py))
+> **The neutral benchmark + junk audit for MCP memory servers** — one declarative JSON per server, zero adapters, zero dependencies. Point it at *any* MCP memory server over stdio and get recall, pollution-resistance, temporal-freshness, and latency numbers anyone can reproduce. ([suite code](src/membench_mcp/suites/))
+> **5 servers benchmarked, median of 3 isolated runs each** — and the punchline of v0.3.0: on clean data everyone recalls everything; the **60-line grep floor is the only subject with zero junk hits and perfect temporal supersession**, while real memory servers keep serving *superseded truth* (supersede 0.0–0.04) and surface *mutated noise above the truth* ([leaderboard.md](leaderboard.md))
+> **Ships with the floor included**: a ~60-line JSONL + grep MCP server that scores recall 1.0 — because on clean data, grep is hard to beat. If your memory server can't beat the floor where it matters (freshness, pollution resistance), that is the finding. ([src/membench_mcp/baseline/markdown_server.py](src/membench_mcp/baseline/markdown_server.py))
 
 **MIT · zero dependencies · zero telemetry · zero cloud · CI-verified · maintained 2026-12**
 
-**30-second start** — no clone needed:
+**30-second start:**
 
 ```bash
 pip install membench-mcp
+# descriptors live in the repo (they pin exact server versions), so grab them:
+git clone https://github.com/lalithbuilds/membench-mcp && cd membench-mcp
 membench doctor --subject subjects/episodai.json
+
+# no clone? draft a descriptor for YOUR server in one command
+# (put membench flags first, then '--' so server flags parse correctly)
+membench init --name my-server -- uvx my-memory-server --stdio
 ```
 
-**membench-mcp is the referee for agent-memory benchmarks.** Vendors publish numbers nobody can verify; agent memories silently fill with junk; and the only existing leaderboard is gated and closed to submissions. membench-mcp is a stdlib-only Python harness that spawns any MCP memory server as a black box, runs three reproducible suites against it, and renders a CI-verified leaderboard. Built and maintained by [Lalith Alpuri](https://github.com/lalithbuilds) ([profile](https://lalithbuilds.github.io/about.html)).
+**membench-mcp is the referee for agent-memory benchmarks.** Vendors publish numbers nobody can verify; agent memories silently fill with junk; and the only existing leaderboard is gated and closed to submissions. membench-mcp is a stdlib-only Python harness that spawns any MCP memory server as a black box, runs six reproducible suites against it, and renders a CI-verified leaderboard. Built and maintained by [Lalith Alpuri](https://github.com/lalithbuilds) ([profile](https://lalithbuilds.github.io/about.html)).
 
 Need a memory server to benchmark? [EpisodAI](https://github.com/lalithbuilds/episodai) (hybrid: vectors + FTS5 + graph) · [Episoda Core MCP](https://github.com/lalithbuilds/episoda-core-mcp) (zero-dependency stdlib).
 
@@ -96,18 +102,24 @@ Meanwhile the prior open-source attempt at exactly this tool ([memtrust](https:/
 
 ## CI-verified first run
 
-All four subjects, ubuntu-latest / Python 3.12, membench 0.1.0, fixed corpus `seed=42`-equivalent (`fixed-corpus-v1`), 2026-12-11. Every number below is taken verbatim from the committed [results/](results/) JSONs; CI re-runs everything weekly and commits fresh files.
+All five subjects, macOS arm64 / Python 3.14, **membench 0.3.0** (anti-gaming harness), fixed corpus `fixed-corpus-v1`, 2026-12-11. Every number is the **median of 3 fully isolated runs** (fresh server process + throwaway store per suite, per repeat), taken verbatim from the committed [results/](results/) JSONs; CI re-runs everything weekly as a parallel matrix and commits fresh files.
 
 | subject | recall@1 | recall@5 | MRR@5 | retention | junk_hit | dupe_amp | search p50 | search p95 | create p50 |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| [episoda-core-mcp](https://github.com/lalithbuilds/episoda-core-mcp) | 1.0 | 1.0 | 1.0 | 1.0 | 0.0 | **0.0** | **1.94 ms** | 2.25 ms | 1.69 ms |
-| [episodai](https://github.com/lalithbuilds/episodai) | 1.0 | 1.0 | 1.0 | 1.0 | 0.0 | 0.467 | 9.58 ms | 11.76 ms | 1.52 ms |
-| [basic-memory](https://github.com/basicmachines-co/basic-memory) | 1.0 | 1.0 | 1.0 | 1.0 | 0.0 | 0.0 | 28.59 ms | 63.36 ms | 164.1 ms |
-| markdown-baseline (the floor) | 1.0 | 1.0 | 1.0 | 1.0 | 0.0 | 0.467 | 0.75 ms | 0.80 ms | 0.06 ms |
+| [episoda-core-mcp](https://github.com/lalithbuilds/episoda-core-mcp) | 1.0 | 1.0 | 1.0 | 1.0 | 0.667 | **0.0** | **0.73 ms** | 0.93 ms | 0.59 ms |
+| [episodai](https://github.com/lalithbuilds/episodai) | 1.0 | 1.0 | 1.0 | 1.0 | 0.4 | 0.267 | 2.42 ms | 3.00 ms | 1.18 ms |
+| [basic-memory](https://github.com/basicmachines-co/basic-memory) | 1.0 | 1.0 | 1.0 | 1.0 | **0.0** | **0.0** | 20.19 ms | 30.29 ms | 82.22 ms |
+| [mcp-memory-service](https://github.com/doobidoo/mcp-memory-service) | 0.05 | 0.15 | 0.085 | 0.0 | 0.067 | 0.0 | 4.05 ms | 4.74 ms | 2.14 ms |
+| markdown-baseline (the floor) | 1.0 | 1.0 | 1.0 | 1.0 | **0.0** | 0.267 | **0.18 ms** | **0.20 ms** | **0.04 ms** |
 
-Read it honestly: **on clean data at small scale, everyone — including a 60-line grep — recalls everything.** That is precisely why single-number marketing claims are worthless. The signal shows in the v0.2.0 suites: at **scale** (p50-vs-N curves), under **temporal change** (does superseded truth stay buried?), and against **injection**. One verified example — mcp-memory-service (SQLite backend; semantic mode without onnxruntime falls back to hash embeddings) scores **recall@5 = 0.15** where the 60-line grep scores 1.0, with temporal supersede_accuracy 0.0. That is the separation the old snapshot could never show.
+Read it honestly: **on clean data at small scale, everyone — including a 60-line grep — recalls everything.** That is precisely why single-number marketing claims are worthless. The v0.3.0 separation lives elsewhere:
 
-Live: <https://lalithbuilds.github.io/membench-mcp/leaderboard.html> · Raw: [results/](results/) · Reproduce: the descriptor command is recorded inside every result file.
+- **Pollution parity:** with the corrected junk definition (mutated fact outranking the truth *counts*), the grep floor and basic-memory hold **junk 0.0** while episoda-core-mcp (0.667) and episodai (0.4) let mutated near-duplicates outrank the truth they stored. The 0.2.0 snapshot scored these same servers 0.0 — that was the harness bug, now fixed and regression-tested.
+- **Temporal:** the redesigned suite seeds a *contradicting* v2 and asks which version the server ranks first. The floor wins with **supersede 1.0** (newest-first); every relevance-ranked server scores **0.0–0.04** and keeps serving superseded truth (stale-surfacing up to 1.0). Your memory server confidently serving yesterday's answer is the default failure mode.
+- **Scale latency is now real retrieval** (fact probes + bulk-doc probes + unseen probes, 40 samples, not empty-posting timing): core-mcp 1.35 ms and the floor 2.92 ms at 1,000 docs vs episodai 35.4 ms / basic-memory 27.7 ms.
+- **mcp-memory-service** (SQLite backend; semantic mode without onnxruntime falls back to hash embeddings) scores **recall@5 = 0.15** where the 60-line grep scores 1.0 — the widest gap on the board.
+
+Live: <https://lalithbuilds.github.io/membench-mcp/leaderboard.html> · Raw: [results/](results/) · Reproduce: the descriptor command is recorded inside every result file; `membench bundle results/ subjects/` gives you a sha256-manifested, tamper-evident snapshot.
 
 ## 🚀 Quickstart (Verified)
 
@@ -127,8 +139,23 @@ membench lint --subject subjects/your-server.json   # then inspect + verify the 
 # head-to-head: which server wins, metric by metric
 membench compare results/core.json results/episodai.json
 
-# render the leaderboard from result files
+# render the leaderboard from result files (add --history for week-over-week arrows)
 membench report results/*.json --out leaderboard.md
+
+# threshold-gate a result file in CI (exit 1 = a metric regressed)
+membench gate results/core.json --rule "recall.recall_at_5>=0.9" --rule "pollution.junk_hit_rate<=0.1"
+
+# beat benchmark gaming: tag every seed + query with an unguessable run nonce,
+# reject unsolicited responses, isolate every suite in its own process + store,
+# run each suite 3x and report median + spread
+membench run --subject subjects/your-server.json --repeat 3
+
+# provenance bundle: sha256 manifest of results + descriptors, tamper-evident
+membench bundle results/ subjects/ --out membench-bundle.tar.gz
+membench verify membench-bundle.tar.gz
+
+# offline descriptor validation — strict schema, required roles, isolation check
+membench validate subjects/*.json
 ```
 
 Add **your own server** in ~60 seconds — this is the whole adapter story:
@@ -157,6 +184,8 @@ Descriptor vocabulary (all optional): `env` / `cwd` (with `$MEMBENCH_TMPDIR` sub
 ```
 
 Run it nightly against your own server. When ingestion starts rotting, CI goes red before your users do.
+
+For full-run regression gating, `membench run --gate` (or the standalone `membench gate`) checks any result file against thresholds and exits 1 on violation — wire it into CI and a metric regression fails the build, not the leaderboard.
 
 ## 🏗 Architecture
 
@@ -224,11 +253,31 @@ Current subjects: **episoda-core-mcp · episodai · basic-memory · mcp-memory-s
 
 - **Scale suite is young.** It seeds up to your chosen N (default 1,000 docs; 10k/100k supported via suite params) with 20 probe facts — long-horizon drift over months is not modeled yet.
 - **Paraphrase detection is lexical.** The pollution suite's paraphrase mode uses deterministic synonym swaps; paraphrases outside its dictionary can dodge it. Embedding-based detection stays an optional extra, never a core dependency.
-- **Latency includes JSON-RPC overhead.** Numbers measure the full stdio round trip through the harness, not raw in-process speed — comparable across subjects, not comparable to vendor blog posts.
+- **Latency includes JSON-RPC overhead.** Numbers measure the full stdio round trip through the harness, not raw in-process speed — comparable across subjects, not comparable to vendor blog posts. Repeat spread is reported (`--repeat`), but pre-warmed-server latency (excludes process boot) is still roadmap.
 - **basic-memory numbers reflect its `bm_*` tool family** (v0.14+) and include its async semantic indexing; older versions may differ.
-- **One host family so far** (ubuntu CI + macOS arm64 local). Cross-arch consistency checks are on the roadmap.
+- **Two host families so far** (ubuntu CI + macOS arm64 local, both in the CI matrix). Cross-arch consistency *assertions* (same subject, same numbers, both hosts) are on the roadmap.
+- **v0.2.0 temporal numbers are void** — the suite itself was biased (v2 ⊇ v1 tie-breaking); 0.3.0 results are the corrected baseline. We kept the correction public because a benchmark that hides its own harness bugs is just theatre with extra steps.
 
-## 🆕 What's new in 0.2.0
+## 🆕 What's new in 0.3.0 — the anti-gaming release
+
+- **We caught our own harness bias and published the correction.** The 0.2.0 temporal suite seeded v2 as a token *superset* of v1, so BM25 ties resolved toward the shorter v1 — our own episodai scored supersede 0.1 as a harness artifact, not a server defect. The redesigned suite seeds v2 as a **genuine contradiction** (different date + city, no token superset); supersession truth is now "v2 outranks v1", and stale-surfacing only counts *standalone-stale* text. Old temporal numbers are void; the v0.3.0 runs are the corrected baseline.
+- **Anti-gaming by construction** — every seed and query is tagged with an unguessable per-run nonce (`[membench-run <nonce>]`), so pre-arrived spoofed responses can't match the corpus, and fixed-corpus fingerprinting stops working.
+- **Client hardening** — unguessable request ids, unsolicited-response rejection, monotonic whole-wait deadline (slow-drip can no longer defeat per-line timeouts), pagination cap, zombie-process cleanup, UTF-8-safe framing.
+- **Honest exit codes** — a crashed suite records its error in the result JSON and fails the run (exit 1) instead of silently overwriting good results; `membench doctor` exits 1 on any server it could not audit.
+- **Full suite isolation** — every suite repeat gets its own server process and throwaway store; scale/pollution noise can never contaminate another suite's numbers. Setup args now honor `$MEMBENCH_TMPDIR`.
+- **`--repeat N`** — runs each suite N times on fresh stores, reports median + min/max spread (the noise floor, printed, not hidden).
+- **`membench gate`** — threshold-gate any result JSON in CI (`--rule suite.metric>=N`); `membench run --gate` does it inline.
+- **`membench badge`** — render the earned shields-style SVG from a single result file.
+- **`membench bundle` / `membench verify`** — deterministic sha256-manifested tarball of results + descriptors; tamper-evident, stdlib only.
+- **`membench validate`** — offline descriptor validation: strict schema (unknown keys rejected), required tool roles, `$MEMBENCH_TMPDIR` isolation check.
+- **Week-over-week leaderboard** — `membench report --history` adds ↑/↓ arrows vs the previous published run and bolds the winner per column.
+- **Provenance widened** — CI now re-verifies recall **and** pollution, temporal, injection against committed descriptors, fails on errored fresh runs, and rejects hybrid/edited result files via a Σ(suite durations) ≤ total-duration consistency rule.
+- **Parallel CI benchmarking** — the weekly leaderboard runs verified subjects as a matrix (one job each, artifact-merged), so one slow or flaky subject can no longer stall the rest.
+- **Strict descriptors** — typo'd or unknown descriptor keys now fail loudly (`membench lint` / `validate` / every run), instead of silently defaulting.
+- Fifth suite metric directions fixed: lower-is-better metrics (latency, junk, dupes, stale, injection) can no longer crown the *slowest* server "best"; missing metrics sort last.
+- **Independent defect-audit fixes (all verified with regression tests):** `$MEMBENCH_TMPDIR` now substitutes inside `setup[].args` (the last isolation leak); suite latency at scale now times **real retrieval** (fact probes + bulk-doc probes + unseen probes) instead of only empty-posting probes; the pollution suite counts the mutated fact outranking truth as a junk hit (parity fix) and tags noise symmetrically; queries never carry the run nonce (it lexically false-matched every stored doc); `membench init` prefers `*search*` over `*find*` tools and documents the `--` flag convention; provenance re-runs every suite in its own isolated process with cwd/setup substitution and checks pollution/temporal/injection/scale drift; Pages deploys the freshly-pushed main, not the trigger SHA; the site renderer no longer mangles nested Markdown badges.
+
+### 0.2.0
 
 - **Scale suite** — recall and p50-vs-N curves over 1k/10k/100k bulk docs (where servers separate)
 - **Temporal suite** — supersession, invalidation, ordering accuracy (time-blindness probes)
@@ -251,10 +300,11 @@ Current subjects: **episoda-core-mcp · episodai · basic-memory · mcp-memory-s
 
 ## Roadmap
 
-- Scale suites (1k → 100k memories) with the same determinism discipline
-- Semantic-contradiction junk detection (paraphrase-aware mutations)
-- Cross-arch consistency runs (ubuntu + macOS + arm64 CI matrix)
-- Descriptor registry validation (`membench lint subjects/*.json`)
+- Quarterly state-of-memory report: aggregate all committed history into trend narratives (who improved, who regressed, who rotted)
+- Pre-warmed server pools as a second latency mode (boot-excluded latency alongside end-to-end)
+- Repeated-seed confidence intervals on the leaderboard (today: `--repeat` medians + spread)
+- Semantic-contradiction junk detection (paraphrase-aware mutations) — optional extras only
+- Cross-arch consistency assertions (ubuntu + macOS, same subject, same numbers)
 - More subjects: letta, zep, cognee, memobase — `membench init` makes drafts trivial; descriptor PRs open
 - Lexical-mode variant for mcp-memory-service (its `memory_search` supports a mode flag) as a companion descriptor
 

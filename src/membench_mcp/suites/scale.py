@@ -32,10 +32,10 @@ def run(runner: SubjectRunner, n_docs: int = 1000, n_facts: int = 20,
     started = time.perf_counter()
     if "create" in runner.missing_roles or runner.subject.tools.get("create") is None:
         return {"error": "scale suite needs a create tool", "metrics": {}}
-    n_facts = min(n_facts, len(CODEWORDS))
+    n_facts = max(1, min(n_facts, len(CODEWORDS)))
 
     # interleave facts into the bulk stream so they are not all "recent"
-    seeds = [fact(i) for i in range(n_facts)]
+    seeds = [runner.tag(fact(i)) for i in range(n_facts)]
     stride = max(1, n_docs // n_facts)
     for i in range(n_docs):
         runner.create(bulk_doc(i))
@@ -51,20 +51,28 @@ def run(runner: SubjectRunner, n_docs: int = 1000, n_facts: int = 20,
             hits5 += 1
             reciprocal += mrr(texts, seeds[i], 5)
 
-    # fresh-document queries (never-seen tokens) for tail latency
-    tail_ms: list[float] = []
+    # latency over REAL retrieval: fact probes (non-empty postings), unseen
+    # probes (empty postings), and bulk-doc probes — not just the empty path
+    lat_ms: list[float] = []
+    for i in range(n_facts):
+        _, dt = runner.timed_search(question(i))
+        lat_ms.append(dt * 1000)
     for i in range(n_bulk_queries):
         _, dt = runner.timed_search(f"completely unseen topic probe zeta-{i} xylophone {i}")
-        tail_ms.append(dt * 1000)
-    tail_sorted = sorted(tail_ms)
+        lat_ms.append(dt * 1000)
+    for i in range(n_bulk_queries):
+        _, dt = runner.timed_search(bulk_doc(i % n_docs)[:80])
+        lat_ms.append(dt * 1000)
+    lat_sorted = sorted(lat_ms)
 
     metrics = {
         "n_docs": n_docs,
         "recall_at_5": round(hits5 / n_facts, 4),
         "mrr_at_5": round(reciprocal / n_facts, 4),
-        "search_p50_ms": round(tail_sorted[len(tail_sorted) // 2], 3) if tail_sorted else 0.0,
-        "search_p95_ms": round(tail_sorted[min(len(tail_sorted) - 1, round(0.95 * (len(tail_sorted) - 1)))], 3),
-        "search_max_ms": round(max(tail_ms), 3) if tail_ms else 0.0,
+        "search_p50_ms": round(lat_sorted[len(lat_sorted) // 2], 3) if lat_sorted else 0.0,
+        "search_p95_ms": round(lat_sorted[min(len(lat_sorted) - 1, round(0.95 * (len(lat_sorted) - 1)))], 3) if lat_sorted else 0.0,
+        "search_max_ms": round(max(lat_ms), 3) if lat_ms else 0.0,
+        "latency_samples": len(lat_ms),
         "n_facts": n_facts,
     }
     return fixture_summary(metrics, {}, started)
