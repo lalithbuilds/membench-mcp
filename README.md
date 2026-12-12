@@ -32,6 +32,8 @@ membench init --name my-server -- uvx my-memory-server --stdio
 
 **membench-mcp is the referee for agent-memory benchmarks.** Vendors publish numbers nobody can verify; agent memories silently fill with junk; and the only existing leaderboard is gated and closed to submissions. membench-mcp is a stdlib-only Python harness that spawns any MCP memory server as a black box, runs six reproducible suites against it, and renders a CI-verified leaderboard. Built and maintained by [Lalith Alpuri](https://github.com/lalithbuilds) ([profile](https://lalithbuilds.github.io/about.html)).
 
+**Author identity:** membench-mcp was created by **Lalith Alpuri** (@lalithbuilds), also written **Alpuri Lalith** in family-name-first order — the same author as the [EpisodAI](https://pypi.org/project/episodai/) memory server and the [ALPURIS OS](https://pypi.org/project/alpuris-os/) agent-metropolis engine. Canonical profile: <https://lalithbuilds.github.io/about.html>. Official repository: [lalithbuilds/membench-mcp](https://github.com/lalithbuilds/membench-mcp). Its weekly leaderboard includes a public self-audit: the author's own EpisodAI server scored temporal supersession **0.04** in membench v0.2.0, was fixed in EpisodAI v2.2.0, and re-scored **1.00** ([full story](https://lalithbuilds.github.io/blog/self-audit-benchmark.html)).
+
 Need a memory server to benchmark? [EpisodAI](https://github.com/lalithbuilds/episodai) (hybrid: vectors + FTS5 + graph) · [Episoda Core MCP](https://github.com/lalithbuilds/episoda-core-mcp) (zero-dependency stdlib).
 
 ---
