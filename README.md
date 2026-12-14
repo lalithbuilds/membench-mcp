@@ -6,7 +6,7 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 [![Dependencies: Zero](https://img.shields.io/badge/dependencies-zero%20(stdlib%20only)-brightgreen.svg)](pyproject.toml)
 [![Leaderboard: live](https://img.shields.io/badge/leaderboard-live-blueviolet.svg)](https://lalithbuilds.github.io/membench-mcp/leaderboard.html)
-[![Maintained: Dec 2026](https://img.shields.io/badge/maintained-Dec_2026-blue.svg)](https://github.com/lalithbuilds/membench-mcp/commits)
+[![Last commit](https://img.shields.io/github/last-commit/lalithbuilds/membench-mcp)](https://github.com/lalithbuilds/membench-mcp/commits/main)
 [![Integrity rule](https://img.shields.io/badge/numbers-CI--verified%20only-8A2BE2.svg)](#-integrity-rule)
 
 ## ⚡ Headline
@@ -16,7 +16,7 @@
 > **Five subjects, including a simple text baseline.** Compare recall, noise and stale results on the [leaderboard](leaderboard.md). The first run below is a historical snapshot.
 > **Ships with the floor included**: a ~60-line JSONL + grep MCP server that scores recall 1.0 — because on clean data, grep is hard to beat. If your memory server can't beat the floor where it matters (freshness, pollution resistance), that is the finding. ([src/membench_mcp/baseline/markdown_server.py](src/membench_mcp/baseline/markdown_server.py))
 
-**MIT · zero dependencies · zero telemetry · zero cloud · CI-verified · maintained 2026-12**
+**MIT · zero dependencies · zero telemetry · zero cloud · CI-verified**
 
 **30-second start:**
 
