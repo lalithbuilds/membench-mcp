@@ -51,7 +51,7 @@ Need a memory server to benchmark? [EpisodAI](https://github.com/lalithbuilds/ep
 - [🩺 `membench doctor` as a CI gate](#-membench-doctor-as-a-ci-gate)
 - [🏗 Architecture](#-architecture)
 - [The floor](#the-floor)
-- [How it compares](#how-it-compares)
+- [Scope and boundaries](#how-it-compares)
 - [🔒 Integrity rule](#-integrity-rule)
 - [➕ Adding a subject](#-adding-a-subject)
 - [Honest limitations](#honest-limitations)
@@ -217,20 +217,13 @@ For full-run regression gating, `membench run --gate` (or the standalone `memben
 
 ## The floor
 
-`markdown-baseline` is not a toy — it is the **methodology**. A JSONL file plus an AND-token grep, ~60 lines, included in the package. It scores recall 1.0 because on clean seeded data *grep is genuinely hard to beat* (the same reason BM25 embarrasses commercial servers on LoCoMo). Its honest weakness: `duplicate_amplification 0.47` — it happily re-serves the same answer. **Every memory server must beat the floor where the floor is weak: retention under noise, redundant-slot discipline, and latency at scale.** Publishing your score next to the floor keeps everyone — including us — honest.
+`markdown-baseline` is not a toy — it is the **methodology**. A JSONL file plus an AND-token grep, ~60 lines, included in the package. It scores recall 1.0 on the clean seeded corpus. This shows why the benchmark also measures noise, duplicate amplification, and temporal freshness: a lexical baseline can look strong when data is clean. Its honest weakness: `duplicate_amplification 0.47` — it happily re-serves the same answer. **Every memory server must beat the floor where the floor is weak: retention under noise, redundant-slot discipline, and latency at scale.** Publishing your score next to the floor keeps everyone — including us — honest.
 
-## How it compares
+## Scope and boundaries
 
-Stars as of 2026-12-11; statuses verified by repo/platform inspection that day.
+Membench evaluates memory-task behavior over MCP stdio: recall, pollution resistance, temporal freshness, and latency. It complements protocol-conformance testing, which answers whether a server follows the MCP specification rather than how well its memory behavior performs.
 
-| Tool | What it is | Status for MCP stdio memory servers |
-|---|---|---|
-| **membench-mcp** (this repo) | Open, reproducible benchmark + junk audit, black-box stdio, JSON descriptors | ✅ live, CI-verified, open submission via PR |
-| [memtrust](https://github.com/RudrenduPaul/memtrust) (2 ⭐) | CLI eval harness, 4 hand-written backend adapters | ❌ adapter-gated; dormant |
-| [official MCP conformance](https://github.com/modelcontextprotocol/conformance) (155 ⭐) | Spec conformance for SDK maintainers, HTTP-first | ❌ protocol conformance, not memory quality |
-| [pytest-mcp](https://github.com/shashanknainwal/pytest-mcp) (1 ⭐) | Pytest plugin for MCP servers | ❌ distribution/visibility; not memory-specific |
-| [Agent Memory Leaderboard](https://agentmemoryleaderboard.ai/) | Gated hosted leaderboard (136 teams) | ❌ submissions closed Nov 2026; no stdio testing |
-| Published vendor benchmarks | Different datasets and protocols | ⚠️ inspect methodology before comparing scores |
+Two evaluated servers are maintained by the benchmark author. Their leaderboard entries are reproducible first-party evaluations, not independent certification. Compare results only when benchmark version, corpus, and run conditions match; different protocols and datasets are not directly comparable.
 
 ## 🔒 Integrity rule
 
