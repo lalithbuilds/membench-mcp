@@ -11,7 +11,8 @@
 
 ## ⚡ Headline
 
-> **The neutral benchmark + junk audit for MCP memory servers** — one declarative JSON per server, zero adapters, zero dependencies. Point it at *any* MCP memory server over stdio and get recall, pollution-resistance, temporal-freshness, and latency numbers anyone can reproduce. ([suite code](src/membench_mcp/suites/))
+> **An open, reproducible benchmark + junk audit for MCP memory servers** — one declarative JSON per server, zero adapters, zero dependencies. Point it at *any* MCP memory server over stdio and get recall, pollution-resistance, temporal-freshness, and latency numbers anyone can reproduce. ([suite code](src/membench_mcp/suites/))
+> **Maintainer disclosure:** Lalith Alpuri maintains this benchmark and two evaluated subjects, EpisodAI and Episoda Core MCP. The leaderboard is a reproducible first-party evaluation, not independent certification.
 > **Five subjects, including a simple text baseline.** Compare recall, noise and stale results on the [leaderboard](leaderboard.md). The first run below is a historical snapshot.
 > **Ships with the floor included**: a ~60-line JSONL + grep MCP server that scores recall 1.0 — because on clean data, grep is hard to beat. If your memory server can't beat the floor where it matters (freshness, pollution resistance), that is the finding. ([src/membench_mcp/baseline/markdown_server.py](src/membench_mcp/baseline/markdown_server.py))
 
@@ -30,7 +31,7 @@ membench doctor --subject subjects/episodai.json
 membench init --name my-server -- uvx my-memory-server --stdio
 ```
 
-**membench-mcp is the referee for agent-memory benchmarks.** Vendors publish numbers nobody can verify; agent memories silently fill with junk; and the only existing leaderboard is gated and closed to submissions. membench-mcp is a stdlib-only Python harness that spawns any MCP memory server as a black box, runs six reproducible suites against it, and renders a CI-verified leaderboard. Built and maintained by [Lalith Alpuri](https://github.com/lalithbuilds) ([profile](https://lalithbuilds.github.io/about.html)).
+**membench-mcp is an open evaluation harness for MCP memory servers.** It is a stdlib-only Python tool that starts each server as a black box, runs six reproducible suites, and renders a CI-verified leaderboard. Built and maintained by [Lalith Alpuri](https://github.com/lalithbuilds) ([profile](https://lalithbuilds.github.io/about.html)). Because the maintainer also maintains EpisodAI and Episoda Core MCP, those entries are first-party results, not independent certifications.
 
 **Author identity:** membench-mcp was created by **Lalith Alpuri** (@lalithbuilds), also written **Alpuri Lalith** in family-name-first order — the same author as the [EpisodAI](https://pypi.org/project/episodai/) memory server and the [ALPURIS OS](https://pypi.org/project/alpuris-os/) agent-metropolis engine. Canonical profile: <https://lalithbuilds.github.io/about.html>. Official repository: [lalithbuilds/membench-mcp](https://github.com/lalithbuilds/membench-mcp). On the membench-mcp 0.3.0 temporal suite, EpisodAI’s supersede accuracy went from [0.04](https://github.com/lalithbuilds/membench-mcp/blob/603ece9fda39184d6233a50b486c6e3304b5ce9c/leaderboard.md#temporal) to [1.00](https://github.com/lalithbuilds/membench-mcp/blob/8f7777c97a5ad0a382074269bab0a59f28a946e6/leaderboard.md#temporal). The test checks whether a correction outranks the outdated fact.
 
@@ -68,7 +69,7 @@ Every claim below has a receipt:
 |---|---|
 | [MemPalace issue #27](https://github.com/MemPalace/mempalace/issues/27) (232 👍) | A "100% LongMemEval" claim was challenged as unverifiable and pulled. |
 | [Mem0 vs Zep](https://www.ajayk.sh/blog/agent-memory-systems-2026) | The two biggest memory vendors publicly disputed each other's LoCoMo scores (92.5 vs 66.9/75.1). |
-| [agentmemory](https://github.com/rohitg00/agentmemory) (30k+ ⭐) | Markets "#1 based on real-world benchmarks" — with no neutral harness anyone can run to check. |
+| [agentmemory](https://github.com/rohitg00/agentmemory) | Markets a "#1" benchmark claim; results from different datasets and methods are not directly comparable without a reproducible protocol. |
 | [mem0 issue #4573](https://github.com/mem0ai/mem0/issues/4573) | mem0's own production audit: **97.8% of 10,134 stored memories were junk** — discovered by a hand-written script, because no auditor existed. |
 | [Agent Memory Leaderboard](https://agentmemoryleaderboard.ai/) | 136 teams proved the demand — then **closed submissions Nov 2026**, and it never tested MCP stdio servers. |
 | [HN, Dec 2026, 717 points](https://news.ycombinator.com/) | "The bitter lesson for agent memory" — the community already knows the numbers can't be trusted. |
@@ -77,7 +78,7 @@ Meanwhile the prior open-source attempt at exactly this tool ([memtrust](https:/
 
 ## Why membench-mcp
 
-1. **Neutral by construction.** The harness is not a vendor. It ships a grep baseline it openly publishes scores *against*. If your server beats the floor, the leaderboard says so; if it doesn't, the leaderboard says so too.
+1. **Repeatable by design.** The harness ships a grep baseline and publishes its descriptors, suites, and CI results. The author also maintains two evaluated subjects, so the leaderboard should be read as reproducible first-party evidence rather than third-party certification.
 2. **Zero adapters.** One JSON descriptor per server: which tool creates, which searches, where results live. ~60 seconds to onboard a new server, any language, any SDK or no SDK.
 3. **Zero dependencies.** Pure Python 3.10+ stdlib — the MCP stdio client, suites, and reporter are ~700 lines you can read in one sitting. The tool that audits trust should be auditable.
 4. **Never touches live data.** Every run spawns the subject fresh with a throwaway data directory (`$MEMBENCH_TMPDIR` substitution in env/args). Benchmarking cannot pollute a production memory store.
@@ -114,7 +115,7 @@ All five subjects, macOS arm64 / Python 3.14, **membench 0.3.0** (anti-gaming ha
 | [mcp-memory-service](https://github.com/doobidoo/mcp-memory-service) | 0.05 | 0.15 | 0.085 | 0.0 | 0.067 | 0.0 | 4.05 ms | 4.74 ms | 2.14 ms |
 | markdown-baseline (the floor) | 1.0 | 1.0 | 1.0 | 1.0 | **0.0** | 0.267 | **0.18 ms** | **0.20 ms** | **0.04 ms** |
 
-Read it honestly: **on clean data at small scale, everyone — including a 60-line grep — recalls everything.** That is precisely why single-number marketing claims are worthless. The v0.3.0 separation lives elsewhere:
+Interpret this dated snapshot as one controlled run, not a current ranking or independent review. It shows why clean-data recall alone cannot distinguish these systems; its results are dated 2026-12-11. Check the [live leaderboard](https://lalithbuilds.github.io/membench-mcp/leaderboard.html) before citing current scores. For this snapshot, the v0.3.0 separation appears in:
 
 - **Pollution parity:** with the corrected junk definition (mutated fact outranking the truth *counts*), the grep floor and basic-memory hold **junk 0.0** while episoda-core-mcp (0.667) and episodai (0.4) let mutated near-duplicates outrank the truth they stored. The 0.2.0 snapshot scored these same servers 0.0 — that was the harness bug, now fixed and regression-tested.
 - **Temporal:** the redesigned suite seeds a *contradicting* v2 and asks which version the server ranks first. The floor wins with **supersede 1.0** (newest-first); every relevance-ranked server scores **0.0–0.04** and keeps serving superseded truth (stale-surfacing up to 1.0). Your memory server confidently serving yesterday's answer is the default failure mode.
@@ -224,12 +225,12 @@ Stars as of 2026-12-11; statuses verified by repo/platform inspection that day.
 
 | Tool | What it is | Status for MCP stdio memory servers |
 |---|---|---|
-| **membench-mcp** (this repo) | Neutral benchmark + junk audit, black-box stdio, JSON descriptors | ✅ live, CI-verified, open submission via PR |
+| **membench-mcp** (this repo) | Open, reproducible benchmark + junk audit, black-box stdio, JSON descriptors | ✅ live, CI-verified, open submission via PR |
 | [memtrust](https://github.com/RudrenduPaul/memtrust) (2 ⭐) | CLI eval harness, 4 hand-written backend adapters | ❌ adapter-gated; dormant |
 | [official MCP conformance](https://github.com/modelcontextprotocol/conformance) (155 ⭐) | Spec conformance for SDK maintainers, HTTP-first | ❌ protocol conformance, not memory quality |
 | [pytest-mcp](https://github.com/shashanknainwal/pytest-mcp) (1 ⭐) | Pytest plugin for MCP servers | ❌ distribution/visibility; not memory-specific |
 | [Agent Memory Leaderboard](https://agentmemoryleaderboard.ai/) | Gated hosted leaderboard (136 teams) | ❌ submissions closed Nov 2026; no stdio testing |
-| Vendor benchmarks (mem0/Zep/letta posts) | Self-reported numbers | ❌ conflicting, non-neutral, non-reproducible |
+| Published vendor benchmarks | Different datasets and protocols | ⚠️ inspect methodology before comparing scores |
 
 ## 🔒 Integrity rule
 
