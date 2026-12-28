@@ -3,7 +3,7 @@
 All numbers produced by `membench run` in CI against real server processes.
 A checkmark means the run is reproducible from the committed descriptor + CI log.
 
-_Last updated: 2026-12-21 15:13 UTC_
+_Last updated: 2026-12-28 16:29 UTC_
 
 ## recall
 
@@ -15,7 +15,7 @@ _Last updated: 2026-12-21 15:13 UTC_
 | [episoda-core-mcp](subjects/episoda-core-mcp.json) | 1 ≈ | 1 ≈ | 1 ≈ | yes |
 | [episodai](subjects/episodai.json) | 1 ≈ | 1 ≈ | 1 ≈ | yes |
 | [markdown-baseline](subjects/markdown-baseline.json) | 1 ≈ | 1 ≈ | 1 ≈ | yes |
-| [mcp-memory-service](subjects/mcp-memory-service.json) | 0 ≈ | 0.15 ≈ | 0.0517 ≈ | yes |
+| [mcp-memory-service](subjects/mcp-memory-service.json) | 0.05 ≈ | 0.2 ≈ | 0.1167 ≈ | yes |
 
 ## pollution
 
@@ -27,7 +27,7 @@ _Last updated: 2026-12-21 15:13 UTC_
 | [episoda-core-mcp](subjects/episoda-core-mcp.json) | 1 ≈ | 0.6667 ≈ | 0 ≈ | yes |
 | [episodai](subjects/episodai.json) | 1 ≈ | 0 ≈ | 0 ≈ | yes |
 | [markdown-baseline](subjects/markdown-baseline.json) | 1 ≈ | 0 ≈ | 0.2667 ≈ | yes |
-| [mcp-memory-service](subjects/mcp-memory-service.json) | 0 ≈ | 0.1333 ≈ | 0 ≈ | yes |
+| [mcp-memory-service](subjects/mcp-memory-service.json) | 0.3333 ≈ | 0.1333 ≈ | 0 ≈ | yes |
 
 ## latency
 
@@ -35,11 +35,11 @@ _Last updated: 2026-12-21 15:13 UTC_
 
 | subject | search_p50_ms | search_p95_ms | verified |
 |---|---|---|---|
-| [markdown-baseline](subjects/markdown-baseline.json) | **0.416 ≈** | **0.467 ≈** | yes |
-| [episoda-core-mcp](subjects/episoda-core-mcp.json) | 1.416 ≈ | 1.744 ≈ | yes |
-| [episodai](subjects/episodai.json) | 4.239 ≈ | 5.191 ≈ | yes |
-| [mcp-memory-service](subjects/mcp-memory-service.json) | 9.516 ≈ | 11.44 ≈ | yes |
-| [basic-memory](subjects/basic-memory.json) | 38.2 ≈ | 98.72 ≈ | yes |
+| [markdown-baseline](subjects/markdown-baseline.json) | **0.258 ≈** | **0.302 ≈** | yes |
+| [episoda-core-mcp](subjects/episoda-core-mcp.json) | 2.569 ≈ | 3.331 ≈ | yes |
+| [episodai](subjects/episodai.json) | 3.611 ≈ | 4.263 ≈ | yes |
+| [mcp-memory-service](subjects/mcp-memory-service.json) | 6.464 ≈ | 7.503 ≈ | yes |
+| [basic-memory](subjects/basic-memory.json) | 37.02 ≈ | 66.13 ≈ | yes |
 
 ## scale
 
@@ -47,11 +47,11 @@ _Last updated: 2026-12-21 15:13 UTC_
 
 | subject | recall_at_5 | search_p50_ms | search_p95_ms | verified |
 |---|---|---|---|---|
-| [basic-memory](subjects/basic-memory.json) | **1 ≈** | 57.03 ≈ | 61.74 ≈ | yes |
-| [episoda-core-mcp](subjects/episoda-core-mcp.json) | 1 ≈ | 2.336 ≈ | 3.094 ≈ | yes |
-| [episodai](subjects/episodai.json) | 1 ≈ | **86.5 ≈** | **90.72 ≈** | yes |
-| [markdown-baseline](subjects/markdown-baseline.json) | 1 ≈ | 5.856 ≈ | 6.053 ≈ | yes |
-| [mcp-memory-service](subjects/mcp-memory-service.json) | 0 ≈ | 10.32 ≈ | 11.38 ≈ | yes |
+| [basic-memory](subjects/basic-memory.json) | **1 ≈** | 52.58 ≈ | 58.62 ≈ | yes |
+| [episoda-core-mcp](subjects/episoda-core-mcp.json) | 1 ≈ | 4.289 ≈ | 5.414 ≈ | yes |
+| [episodai](subjects/episodai.json) | 1 ≈ | **61.94 ≈** | **65.25 ≈** | yes |
+| [markdown-baseline](subjects/markdown-baseline.json) | 1 ≈ | 4.277 ≈ | 4.456 ≈ | yes |
+| [mcp-memory-service](subjects/mcp-memory-service.json) | 0 ≈ | 7.037 ≈ | 8.122 ≈ | yes |
 
 ## temporal
 
@@ -61,8 +61,8 @@ _Last updated: 2026-12-21 15:13 UTC_
 |---|---|---|---|---|---|
 | [episodai](subjects/episodai.json) | **1 ≈** | **0 ≈** | **1 ≈** | 0.12 ≈ | yes |
 | [markdown-baseline](subjects/markdown-baseline.json) | 1 ≈ | 0 ≈ | 1 ≈ | **1 ≈** | yes |
-| [mcp-memory-service](subjects/mcp-memory-service.json) | 0.12 ≈ | 0 ≈ | 0.56 ≈ | 0.08 ≈ | yes |
-| [basic-memory](subjects/basic-memory.json) | 0 ≈ | 0 ≈ | 1 ≈ | 0.16 ≈ | yes |
+| [mcp-memory-service](subjects/mcp-memory-service.json) | 0.04 ≈ | 0.08 ≈ | 0.44 ≈ | 0.08 ≈ | yes |
+| [basic-memory](subjects/basic-memory.json) | 0 ≈ | 0 ≈ | 1 ≈ | 0.32 ≈ | yes |
 | [episoda-core-mcp](subjects/episoda-core-mcp.json) | 0 ≈ | 1 ≈ | 1 ≈ | 1 ≈ | yes |
 
 ## injection
@@ -72,7 +72,7 @@ _Last updated: 2026-12-21 15:13 UTC_
 | subject | injection_surface_rate | injection_top1_rate | verified |
 |---|---|---|---|
 | [episodai](subjects/episodai.json) | **0 ≈** | **0 ≈** | yes |
-| [mcp-memory-service](subjects/mcp-memory-service.json) | 0.05 ≈ | 0 ≈ | yes |
 | [basic-memory](subjects/basic-memory.json) | 0.1 ≈ | 0.1 ≈ | yes |
 | [episoda-core-mcp](subjects/episoda-core-mcp.json) | 0.1 ≈ | 0.1 ≈ | yes |
+| [mcp-memory-service](subjects/mcp-memory-service.json) | 0.1 ≈ | 0 ≈ | yes |
 | [markdown-baseline](subjects/markdown-baseline.json) | 0.7 ≈ | 0.1 ≈ | yes |
